@@ -1,0 +1,108 @@
+@import "tailwindcss";
+
+:root {
+  --bg-dark-wood: #1f1a16;
+  --bg-sandalwood: #2b241e;
+  --bg-card: #26201b;
+  --bg-card-hover: #332b24;
+  --bg-elevated: #2f2720;
+
+  --text-primary: #e6dac0;
+  --text-secondary: #a89e8c;
+  --text-muted: #766c5d;
+
+  --gold: #c8a355;
+  --gold-light: #e8c982;
+  --gold-dark: #4a3b2c;
+  --gold-muted: #6b5832;
+
+  --cinnabar: #a63428;
+  --cinnabar-light: #d04e40;
+  --cinnabar-dark: #7d2016;
+
+  --military-blue: #2e6b9e;
+  --military-blue-light: #569cd6;
+  --jade: #3cb371;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    background-color: var(--bg-dark-wood);
+    color: var(--text-primary);
+    font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, -apple-system, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+.font-serif-cn {
+  font-family: "STKaiti", "KaiTi", "Songti SC", "Noto Serif SC", Georgia, serif;
+}
+
+.wood-surface {
+  background: linear-gradient(155deg, #211b17 0%, #1c1713 55%, #231c17 100%);
+}
+
+.card-surface {
+  background: linear-gradient(180deg, #2a231d 0%, #241e19 100%);
+  border: 1px solid #423527;
+}
+
+.card-surface-active {
+  background: linear-gradient(180deg, #392c1f 0%, #2c2218 100%);
+  border: 1px solid #c8a355;
+}
+
+.gold-divider {
+  background: linear-gradient(90deg, transparent 0%, #6b5832 25%, #c8a355 50%, #6b5832 75%, transparent 100%);
+  height: 1px;
+}
+
+.pixel-portrait {
+  image-rendering: auto;
+}
+
+/* Custom sleek Han-style scrollbars for Desktop */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #1a1512;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #4a3b2c;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #8c6e2d;
+}
+
+/* Mobile safe-area padding helpers */
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Custom range inputs */
+input[type="range"] {
+  accent-color: #c8a355;
+}
