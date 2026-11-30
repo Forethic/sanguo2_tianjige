@@ -1,5 +1,8 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
+import { useAccessibleModal } from "./modalStack";
+import { useMobilePortalContainer } from "./PortalContext";
 
 interface BottomSheetProps {
   open: boolean;
@@ -20,38 +23,31 @@ export function BottomSheet({
   maxHeightClass = "max-h-[86%]",
   contained = false,
 }: BottomSheetProps) {
+  const sheetRef = useRef<HTMLDivElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const portalTarget = useMobilePortalContainer();
 
-  useEffect(() => {
-    if (!open) return;
-    closeBtnRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  useAccessibleModal(open, onClose, sheetRef, closeBtnRef);
 
   if (!open) return null;
 
-  return (
+  const overlay = (
     <div
       role="dialog"
       aria-modal="true"
       aria-label={title}
-      className={`${contained ? "absolute" : "fixed"} inset-0 z-50 flex flex-col justify-end bg-black/72 backdrop-blur-[3px] animate-fade-in`}
+      className={`${contained && portalTarget ? "absolute" : "fixed"} inset-0 z-50 flex flex-col justify-end bg-black/72 backdrop-blur-[3px] animate-fade-in`}
       onClick={onClose}
     >
       <div
+        ref={sheetRef}
         className={`w-full ${maxHeightClass} flex flex-col rounded-t-2xl border-t border-gold/60 bg-gradient-to-b from-[#28211B] to-[#1E1914] shadow-[0_-12px_40px_rgba(0,0,0,0.65)] pb-safe animate-sheet-up`}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Drag handle */}
         <div className="flex justify-center pt-2.5 pb-1.5">
           <div className="h-1 w-11 rounded-full bg-[#685641]" />
         </div>
 
-        {/* Header */}
         <div className="flex items-center justify-between border-b border-border-subtle px-4 pb-3 pt-1">
           <div className="min-w-0 pr-2">
             <h2 className="truncate font-serif-cn text-base font-bold tracking-wide text-gold-bright">
@@ -74,9 +70,13 @@ export function BottomSheet({
           </button>
         </div>
 
-        {/* Content */}
         <div className="flex-1 overflow-y-auto px-4 py-3.5">{children}</div>
       </div>
     </div>
   );
+
+  if (contained && portalTarget) {
+    return createPortal(overlay, portalTarget);
+  }
+  return overlay;
 }

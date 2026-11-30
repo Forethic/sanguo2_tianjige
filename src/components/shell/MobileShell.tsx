@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import {
   Users,
   BookOpen,
@@ -10,12 +10,14 @@ import {
 } from "lucide-react";
 import type { NavTab } from "../../types/encyclopedia";
 import type { PlatformOverride } from "../../hooks/usePlatformLayout";
+import { MobilePortalContext } from "../common/PortalContext";
 
 interface MobileShellProps {
   activeTab: NavTab;
   onTabChange: (tab: NavTab) => void;
   squadCount: number;
   isSimulatedFrame: boolean;
+  canSwitchToDesktop: boolean;
   onOverrideChange: (mode: PlatformOverride) => void;
   onOpenCommandPalette: () => void;
   children: ReactNode;
@@ -39,14 +41,19 @@ export function MobileShell({
   onTabChange,
   squadCount,
   isSimulatedFrame,
+  canSwitchToDesktop,
   onOverrideChange,
   onOpenCommandPalette,
   children,
 }: MobileShellProps) {
+  const [portalEl, setPortalEl] = useState<HTMLDivElement | null>(null);
   const current = MOBILE_TABS.find((t) => t.id === activeTab) ?? MOBILE_TABS[0];
 
   const shellContent = (
-    <div className="relative flex h-full w-full flex-col overflow-hidden wood-surface paper-grain text-ink-primary">
+    <div
+      ref={setPortalEl}
+      className="relative flex h-full w-full flex-col overflow-hidden wood-surface text-ink-primary"
+    >
       {/* Mobile Compact Header */}
       <header className="pt-safe shrink-0 border-b border-border-subtle bg-[#17120E]/94 backdrop-blur-md">
         <div className="flex h-14 items-center justify-between px-3.5">
@@ -75,22 +82,26 @@ export function MobileShell({
             >
               <Search className="h-4 w-4" />
             </button>
-            <button
-              type="button"
-              onClick={() => onOverrideChange("desktop")}
-              className="inline-flex h-9 items-center gap-1 rounded-lg border border-border-default bg-surface-card px-2.5 text-xs font-medium text-gold-bright active:scale-95"
-            >
-              <Monitor className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>桌面版</span>
-            </button>
+            {(isSimulatedFrame || canSwitchToDesktop) && (
+              <button
+                type="button"
+                onClick={() => onOverrideChange("auto")}
+                className="inline-flex h-9 items-center gap-1 rounded-lg border border-border-default bg-surface-card px-2.5 text-xs font-medium text-gold-bright active:scale-95"
+              >
+                <Monitor className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>桌面版</span>
+              </button>
+            )}
           </div>
         </div>
       </header>
 
       {/* Mobile Scroll Viewport */}
-      <main className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain">
-        {children}
-      </main>
+      <MobilePortalContext.Provider value={portalEl}>
+        <main className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain">
+          {children}
+        </main>
+      </MobilePortalContext.Provider>
 
       {/* Mobile Bottom 5-Tab Bar */}
       <nav
@@ -149,7 +160,7 @@ export function MobileShell({
           </span>
           <button
             type="button"
-            onClick={() => onOverrideChange("desktop")}
+            onClick={() => onOverrideChange("auto")}
             className="rounded-md border border-border-default bg-surface-elevated px-3 py-1.5 font-medium text-ink-primary transition-colors hover:border-gold hover:text-gold-bright"
           >
             切回桌面端工作台
@@ -178,5 +189,7 @@ export function MobileShell({
     );
   }
 
-  return <div className="h-[100dvh] w-screen overflow-hidden">{shellContent}</div>;
+  return (
+    <div className="h-screen h-[100dvh] w-screen overflow-hidden">{shellContent}</div>
+  );
 }

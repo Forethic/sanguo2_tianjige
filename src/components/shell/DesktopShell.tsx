@@ -56,7 +56,7 @@ export function DesktopShell({
   const current = NAV_ITEMS.find((i) => i.id === activeTab) ?? NAV_ITEMS[0];
 
   return (
-    <div className="flex h-screen w-screen overflow-hidden wood-surface paper-grain text-ink-primary">
+    <div className="flex h-screen w-screen overflow-hidden wood-surface text-ink-primary">
       {/* Left Navigation Rail */}
       <aside
         aria-label="主导航栏"
@@ -193,7 +193,7 @@ export function DesktopShell({
               >
                 <button
                   type="button"
-                  onClick={() => onOverrideChange("desktop")}
+                  onClick={() => onOverrideChange("auto")}
                   className={`flex flex-1 items-center justify-center gap-1.5 rounded-md py-1.5 text-xs font-semibold transition-colors ${
                     platformOverride !== "mobile"
                       ? "border border-gold/45 bg-surface-active text-gold-bright"

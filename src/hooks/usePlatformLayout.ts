@@ -16,23 +16,26 @@ export function usePlatformLayout(nativePlatform: "desktop" | "mobile" = "deskto
     return () => window.removeEventListener("resize", onResize);
   }, []);
 
-  const detectedIsMobile =
-    nativePlatform === "mobile" || viewportWidth < MOBILE_BREAKPOINT;
+  const canSwitchToDesktop =
+    nativePlatform !== "mobile" && viewportWidth >= MOBILE_BREAKPOINT;
+
+  const detectedIsMobile = !canSwitchToDesktop;
 
   const isMobile =
-    override === "auto" ? detectedIsMobile : override === "mobile";
+    override === "auto"
+      ? detectedIsMobile
+      : override === "mobile" || !canSwitchToDesktop;
 
   // When a desktop user manually toggles Mobile preview on a wide monitor,
   // frame it cleanly inside a phone-proportioned container.
   const isSimulatedMobileFrame =
-    override === "mobile" && viewportWidth >= MOBILE_BREAKPOINT;
+    override === "mobile" && canSwitchToDesktop;
 
   return {
     isMobile,
     override,
     setOverride,
-    detectedIsMobile,
     isSimulatedMobileFrame,
-    viewportWidth,
+    canSwitchToDesktop,
   };
 }

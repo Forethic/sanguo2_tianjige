@@ -7,7 +7,7 @@ interface StatBarProps {
 }
 
 export function StatBar({ label, value, max = 100, color, bonus }: StatBarProps) {
-  const pct = Math.min(100, Math.max(0, (value / max) * 100));
+  const pct = max > 0 ? Math.min(100, Math.max(0, (value / max) * 100)) : 0;
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between text-xs">

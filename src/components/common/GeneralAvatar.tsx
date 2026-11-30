@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 interface GeneralAvatarProps {
   src: string;
@@ -22,6 +22,10 @@ export function GeneralAvatar({
 }: GeneralAvatarProps) {
   const [failed, setFailed] = useState(false);
 
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
+
   return (
     <div
       className={`relative shrink-0 overflow-hidden rounded-[4px] border bg-[#15110E] flex items-center justify-center transition-all ${
@@ -39,7 +43,6 @@ export function GeneralAvatar({
             onError={() => setFailed(true)}
             className="h-full w-full object-cover"
           />
-          {/* Subtle inner portrait frame vignette */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 shadow-[inset_0_0_10px_rgba(18,14,10,0.55)] ring-1 ring-inset ring-[#E8C982]/15"

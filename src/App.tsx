@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { RotateCcw } from "lucide-react";
 import type {
   EncyclopediaSnapshot,
   General,
@@ -20,12 +21,17 @@ import {
   type GlobalJumpTarget,
 } from "./components/common/CommandPalette";
 
+interface JumpEnvelope {
+  target: GlobalJumpTarget;
+  nonce: number;
+}
+
 function LoadingSkeleton() {
   return (
     <div
       aria-busy="true"
       aria-label="天机阁典籍装载中"
-      className="flex h-screen w-screen overflow-hidden wood-surface paper-grain"
+      className="flex h-screen w-screen overflow-hidden wood-surface"
     >
       <div className="hidden w-[238px] shrink-0 border-r border-border-subtle bg-[#17120E] p-4 md:block">
         <div className="h-10 w-40 animate-pulse rounded-md bg-surface-card" />
@@ -48,30 +54,43 @@ function LoadingSkeleton() {
 
 export function App() {
   const [data, setData] = useState<EncyclopediaSnapshot | null>(null);
+  const [bootstrapError, setBootstrapError] = useState<string | null>(null);
   const [squads, setSquads] = useState<SquadAnalysis[]>([]);
   const [activeSquadId, setActiveSquadId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<NavTab>("generals");
   const [toast, setToast] = useState<string | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
 
-  // Cross-module focus jump state
-  const [focusGeneralId, setFocusGeneralId] = useState<number | null>(null);
-  const [focusSkillName, setFocusSkillName] = useState<string | null>(null);
-  const [focusItemName, setFocusItemName] = useState<string | null>(null);
-  const [focusTroopName, setFocusTroopName] = useState<string | null>(null);
-  const [focusFormationName, setFocusFormationName] = useState<string | null>(null);
+  // Unified cross-module jump envelope with monotonic nonce
+  const [jumpState, setJumpState] = useState<JumpEnvelope | null>(null);
+  const jumpNonceRef = useRef(0);
+  const toastTimerRef = useRef<number | null>(null);
+  const quickAddBusyRef = useRef(false);
 
   const layout = usePlatformLayout(data?.platform ?? "desktop");
 
-  useEffect(() => {
-    tianjigeApi.getBootstrapData().then((snap) => {
-      setData(snap);
-      setSquads(snap.squads);
-      if (snap.squads.length > 0) {
-        setActiveSquadId(snap.squads[0].squad.id);
-      }
-    });
+  const loadBootstrap = useCallback(() => {
+    setBootstrapError(null);
+    let active = true;
+    tianjigeApi
+      .getBootstrapData()
+      .then((snap) => {
+        if (!active) return;
+        setData(snap);
+        setSquads(snap.squads);
+        setActiveSquadId(snap.squads[0]?.squad.id ?? null);
+      })
+      .catch((err) => {
+        if (!active) return;
+        const msg = err instanceof Error ? err.message : String(err);
+        setBootstrapError(msg || "典籍数据加载失败");
+      });
+    return () => {
+      active = false;
+    };
   }, []);
+
+  useEffect(() => loadBootstrap(), [loadBootstrap]);
 
   // Global Ctrl+K / Cmd+K shortcut for Command Palette
   useEffect(() => {
@@ -85,102 +104,213 @@ export function App() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  const showToast = (msg: string) => {
-    setToast(msg);
-    window.setTimeout(() => {
-      setToast((prev) => (prev === msg ? null : prev));
-    }, 2400);
-  };
-
-  const handleGlobalNavigate = (target: GlobalJumpTarget) => {
-    setActiveTab(target.tab);
-    if (target.generalId != null) setFocusGeneralId(target.generalId);
-    if (target.skillName != null) setFocusSkillName(target.skillName);
-    if (target.itemName != null) setFocusItemName(target.itemName);
-    if (target.troopName != null) setFocusTroopName(target.troopName);
-    if (target.formationName != null) setFocusFormationName(target.formationName);
-  };
-
-  const handleSaveSquad = async (squad: Squad) => {
-    const analyzed = await tianjigeApi.saveSquad(squad);
-    setSquads((prev) => {
-      const exists = prev.some((s) => s.squad.id === analyzed.squad.id);
-      return exists
-        ? prev.map((s) => (s.squad.id === analyzed.squad.id ? analyzed : s))
-        : [...prev, analyzed];
-    });
-    setActiveSquadId(analyzed.squad.id);
-  };
-
-  const handleDeleteSquad = async (squadId: string) => {
-    await tianjigeApi.deleteSquad(squadId);
-    setSquads((prev) => {
-      const next = prev.filter((s) => s.squad.id !== squadId);
-      if (activeSquadId === squadId) {
-        setActiveSquadId(next[0]?.squad.id ?? null);
+  // Clean up pending toast timer on unmount
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current != null) {
+        window.clearTimeout(toastTimerRef.current);
       }
-      return next;
-    });
-    showToast("已删除编队");
-  };
+    };
+  }, []);
 
-  const handleResetDefaultSquads = async () => {
-    const next = await tianjigeApi.resetDefaultSquads();
-    setSquads(next);
-    setActiveSquadId(next[0]?.squad.id ?? null);
-    showToast("已恢复五支经典名将编队");
-  };
-
-  const handleQuickAddToSquad = async (general: General) => {
-    const target =
-      squads.find((s) => s.squad.id === activeSquadId) ?? squads[0];
-    if (!target) {
-      const created: Squad = {
-        id: "",
-        name: "新编主力队",
-        leaderId: general.id,
-        members: [
-          {
-            generalId: general.id,
-            weaponId: null,
-            horseId: null,
-            bookId: null,
-            roleNote: "",
-          },
-        ],
-        formationId: 1,
-        notes: "",
-        tags: ["自定义"],
-      };
-      await handleSaveSquad(created);
-      showToast(`已新建编队并征召「${general.name}」`);
-      return;
+  const showToast = useCallback((msg: string) => {
+    if (toastTimerRef.current != null) {
+      window.clearTimeout(toastTimerRef.current);
     }
+    setToast(msg);
+    toastTimerRef.current = window.setTimeout(() => {
+      setToast(null);
+      toastTimerRef.current = null;
+    }, 2400);
+  }, []);
 
-    if (target.squad.members.some((m) => m.generalId === general.id)) {
-      showToast(`「${general.name}」已在「${target.squad.name}」中`);
-      return;
-    }
-    if (target.squad.members.length >= 5) {
-      showToast(`「${target.squad.name}」已满 5 人，可切换编队或移出成员`);
-      return;
-    }
+  const handleGlobalNavigate = useCallback((target: GlobalJumpTarget) => {
+    const nonce = ++jumpNonceRef.current;
+    setJumpState({ target, nonce });
+    setActiveTab(target.tab);
+  }, []);
 
-    await handleSaveSquad({
-      ...target.squad,
-      members: [
-        ...target.squad.members,
-        {
-          generalId: general.id,
-          weaponId: null,
-          horseId: null,
-          bookId: null,
-          roleNote: "",
-        },
-      ],
-    });
-    showToast(`已将「${general.name}」征召入「${target.squad.name}」`);
-  };
+  const handleSaveSquad = useCallback(
+    async (squad: Squad) => {
+      try {
+        const analyzed = await tianjigeApi.saveSquad(squad);
+        setSquads((prev) => {
+          const exists = prev.some((s) => s.squad.id === analyzed.squad.id);
+          return exists
+            ? prev.map((s) => (s.squad.id === analyzed.squad.id ? analyzed : s))
+            : [...prev, analyzed];
+        });
+        setActiveSquadId(analyzed.squad.id);
+        return analyzed;
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : "保存编队失败";
+        showToast(`保存编队失败：${msg}`);
+        throw err;
+      }
+    },
+    [showToast]
+  );
+
+  const handleDeleteSquad = useCallback(
+    async (squadId: string) => {
+      try {
+        await tianjigeApi.deleteSquad(squadId);
+        const remaining = squads.filter((s) => s.squad.id !== squadId);
+        setSquads(remaining);
+        if (activeSquadId === squadId) {
+          setActiveSquadId(remaining[0]?.squad.id ?? null);
+        }
+        showToast("已删除编队");
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : "删除编队失败";
+        showToast(`删除编队失败：${msg}`);
+      }
+    },
+    [squads, activeSquadId, showToast]
+  );
+
+  const handleResetDefaultSquads = useCallback(async () => {
+    try {
+      const next = await tianjigeApi.resetDefaultSquads();
+      setSquads(next);
+      setActiveSquadId(next[0]?.squad.id ?? null);
+      showToast("已恢复五支经典名将编队");
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "恢复默认编队失败";
+      showToast(`恢复编队失败：${msg}`);
+    }
+  }, [showToast]);
+
+  const handleQuickAddToSquad = useCallback(
+    async (general: General) => {
+      if (quickAddBusyRef.current) return;
+      quickAddBusyRef.current = true;
+      try {
+        const target =
+          squads.find((s) => s.squad.id === activeSquadId) ?? squads[0];
+        const defaultFormationId = data?.formations[0]?.id ?? 1;
+
+        if (!target) {
+          const created: Squad = {
+            id: "",
+            name: "新编主力队",
+            leaderId: general.id,
+            members: [
+              {
+                generalId: general.id,
+                weaponId: null,
+                horseId: null,
+                bookId: null,
+                roleNote: "",
+              },
+            ],
+            formationId: defaultFormationId,
+            notes: "",
+            tags: ["自定义"],
+          };
+          await handleSaveSquad(created);
+          showToast(`已新建编队并征召「${general.name}」`);
+          return;
+        }
+
+        if (target.squad.members.some((m) => m.generalId === general.id)) {
+          showToast(`「${general.name}」已在「${target.squad.name}」中`);
+          return;
+        }
+        if (target.squad.members.length >= 5) {
+          showToast(`「${target.squad.name}」已满 5 人，可切换编队或移出成员`);
+          return;
+        }
+
+        await handleSaveSquad({
+          ...target.squad,
+          members: [
+            ...target.squad.members,
+            {
+              generalId: general.id,
+              weaponId: null,
+              horseId: null,
+              bookId: null,
+              roleNote: "",
+            },
+          ],
+        });
+        showToast(`已将「${general.name}」征召入「${target.squad.name}」`);
+      } catch {
+        // Error toast already emitted by handleSaveSquad
+      } finally {
+        quickAddBusyRef.current = false;
+      }
+    },
+    [squads, activeSquadId, data?.formations, handleSaveSquad, showToast]
+  );
+
+  // Scoped jump request objects per tab so tabs never react to unrelated jumps
+  const generalJump = useMemo(
+    () =>
+      jumpState?.target.tab === "generals" && jumpState.target.generalId != null
+        ? { generalId: jumpState.target.generalId, nonce: jumpState.nonce }
+        : null,
+    [jumpState]
+  );
+
+  const skillJump = useMemo(
+    () =>
+      jumpState?.target.tab === "skills" &&
+      (jumpState.target.skillId != null || jumpState.target.skillName)
+        ? {
+            skillId: jumpState.target.skillId,
+            skillCategory: jumpState.target.skillCategory,
+            skillName: jumpState.target.skillName,
+            nonce: jumpState.nonce,
+          }
+        : null,
+    [jumpState]
+  );
+
+  const tacticsJump = useMemo(
+    () =>
+      jumpState?.target.tab === "tactics" &&
+      (jumpState.target.troopName || jumpState.target.formationName)
+        ? {
+            troopName: jumpState.target.troopName,
+            formationName: jumpState.target.formationName,
+            nonce: jumpState.nonce,
+          }
+        : null,
+    [jumpState]
+  );
+
+  const itemJump = useMemo(
+    () =>
+      jumpState?.target.tab === "items" && jumpState.target.itemName
+        ? { itemName: jumpState.target.itemName, nonce: jumpState.nonce }
+        : null,
+    [jumpState]
+  );
+
+  if (bootstrapError) {
+    return (
+      <div className="flex h-screen w-screen items-center justify-center wood-surface p-6 text-ink-primary">
+        <div className="card-surface ornate-frame max-w-md rounded-xl p-6 text-center space-y-3">
+          <h1 className="font-serif-cn text-lg font-bold text-gold-bright">
+            天机阁典籍装载异常
+          </h1>
+          <p className="text-xs leading-relaxed text-ink-secondary">
+            {bootstrapError}
+          </p>
+          <button
+            type="button"
+            onClick={() => loadBootstrap()}
+            className="btn-cinnabar inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-bold"
+          >
+            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+            重新装载典籍
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   if (!data) {
     return <LoadingSkeleton />;
@@ -193,7 +323,7 @@ export function App() {
           allGenerals={data.generals}
           isMobile={layout.isMobile}
           isSimulatedFrame={layout.isSimulatedMobileFrame}
-          focusGeneralId={focusGeneralId}
+          jumpRequest={generalJump}
           onQuickAddToSquad={handleQuickAddToSquad}
         />
       )}
@@ -202,11 +332,10 @@ export function App() {
           skills={data.skills}
           isMobile={layout.isMobile}
           isSimulatedFrame={layout.isSimulatedMobileFrame}
-          focusSkillName={focusSkillName}
-          onJumpToGeneral={(generalId) => {
-            setFocusGeneralId(generalId);
-            setActiveTab("generals");
-          }}
+          jumpRequest={skillJump}
+          onJumpToGeneral={(generalId) =>
+            handleGlobalNavigate({ tab: "generals", generalId })
+          }
         />
       )}
       {activeTab === "tactics" && (
@@ -214,15 +343,14 @@ export function App() {
           troops={data.troops}
           formations={data.formations}
           isMobile={layout.isMobile}
-          focusTroopName={focusTroopName}
-          focusFormationName={focusFormationName}
+          jumpRequest={tacticsJump}
         />
       )}
       {activeTab === "items" && (
         <ItemsPage
           items={data.items}
           isMobile={layout.isMobile}
-          focusItemName={focusItemName}
+          jumpRequest={itemJump}
         />
       )}
       {activeTab === "squads" && (
@@ -251,6 +379,7 @@ export function App() {
           onTabChange={setActiveTab}
           squadCount={squads.length}
           isSimulatedFrame={layout.isSimulatedMobileFrame}
+          canSwitchToDesktop={layout.canSwitchToDesktop}
           onOverrideChange={layout.setOverride}
           onOpenCommandPalette={() => setPaletteOpen(true)}
         >

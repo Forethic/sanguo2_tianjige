@@ -2,6 +2,7 @@ import type {
   EncyclopediaSnapshot,
   General,
   GeneralFilterQuery,
+  SkillCategory,
   SkillMaster,
   Squad,
   SquadAnalysis,
@@ -12,10 +13,10 @@ export function isTauriRuntime(): boolean {
   return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 }
 
-let fallbackPromise: Promise<typeof import("./webFallback")> | null = null;
+let fallbackPromise: Promise<typeof import("./fallback")> | null = null;
 function getFallback() {
   if (!fallbackPromise) {
-    fallbackPromise = import("./webFallback");
+    fallbackPromise = import("./fallback");
   }
   return fallbackPromise.then((m) => m.webFallbackApi);
 }
@@ -35,18 +36,17 @@ export const tianjigeApi = {
     return (await getFallback()).queryGenerals(query);
   },
 
-  async getSkillMasters(skillName: string): Promise<SkillMaster[]> {
+  async getSkillMasters(
+    skillName: string,
+    category?: SkillCategory
+  ): Promise<SkillMaster[]> {
     if (isTauriRuntime()) {
-      return invoke<SkillMaster[]>("get_skill_masters", { skillName });
+      return invoke<SkillMaster[]>("get_skill_masters", {
+        skillName,
+        category: category ?? null,
+      });
     }
-    return (await getFallback()).getSkillMasters(skillName);
-  },
-
-  async listSquads(): Promise<SquadAnalysis[]> {
-    if (isTauriRuntime()) {
-      return invoke<SquadAnalysis[]>("list_squads");
-    }
-    return (await getFallback()).listSquads();
+    return (await getFallback()).getSkillMasters(skillName, category);
   },
 
   async saveSquad(squad: Squad): Promise<SquadAnalysis> {
