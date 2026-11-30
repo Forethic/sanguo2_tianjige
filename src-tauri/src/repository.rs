@@ -124,7 +124,8 @@ pub struct EncyclopediaRepo {
     pub generals_by_id: HashMap<i32, usize>,
     pub generals_by_name: HashMap<String, usize>,
     pub skills: Vec<SkillInfo>,
-    pub skill_masters: HashMap<String, Vec<SkillMaster>>,
+    /// Keyed by (SkillCategory, simplified_skill_name) to avoid collisions like `十面埋伏` (R040 vs M054).
+    pub skill_masters: HashMap<(SkillCategory, String), Vec<SkillMaster>>,
     pub items: Vec<ItemInfo>,
     pub items_by_id: HashMap<i32, usize>,
     pub formations: Vec<FormationInfo>,
@@ -134,10 +135,12 @@ pub struct EncyclopediaRepo {
 impl EncyclopediaRepo {
     pub fn load() -> Self {
         let mut skills = Self::load_skills();
-        let skills_by_name: HashMap<String, &SkillInfo> =
-            skills.iter().map(|s| (s.name.clone(), s)).collect();
+        let skills_by_key: HashMap<(SkillCategory, String), &SkillInfo> = skills
+            .iter()
+            .map(|s| ((s.category, s.name.clone()), s))
+            .collect();
 
-        let generals = Self::load_generals(&skills_by_name);
+        let generals = Self::load_generals(&skills_by_key);
 
         let mut generals_by_id = HashMap::with_capacity(generals.len());
         let mut generals_by_name = HashMap::with_capacity(generals.len());
@@ -146,12 +149,12 @@ impl EncyclopediaRepo {
             generals_by_name.insert(g.name.clone(), idx);
         }
 
-        // Build inverted index: skill_name -> Vec<SkillMaster> sorted by learn_level asc, potential desc
-        let mut skill_masters: HashMap<String, Vec<SkillMaster>> = HashMap::new();
+        // Inverted index: (category, skill_name) -> Vec<SkillMaster> sorted by learn_level asc, (force+int) desc
+        let mut skill_masters: HashMap<(SkillCategory, String), Vec<SkillMaster>> = HashMap::new();
         for g in &generals {
             for node in &g.skill_tree {
                 skill_masters
-                    .entry(node.skill_name.clone())
+                    .entry((node.category, node.skill_name.clone()))
                     .or_default()
                     .push(SkillMaster {
                         general_id: g.id,
@@ -161,21 +164,24 @@ impl EncyclopediaRepo {
                         base_intellect: g.base_intellect,
                         learn_level: node.level,
                         avatar_url: g.avatar_url.clone(),
-                        potential_tier: g.potential.tier.clone(),
+                        potential_tier: g.rating.grade.clone(),
                     });
             }
         }
         for list in skill_masters.values_mut() {
             list.sort_by(|a, b| {
-                a.learn_level
-                    .cmp(&b.learn_level)
-                    .then_with(|| (b.base_force as u16 + b.base_intellect as u16).cmp(&(a.base_force as u16 + a.base_intellect as u16)))
+                a.learn_level.cmp(&b.learn_level).then_with(|| {
+                    (b.base_force as u16 + b.base_intellect as u16)
+                        .cmp(&(a.base_force as u16 + a.base_intellect as u16))
+                })
             });
         }
 
-        // Attach master_count to SkillInfo
         for s in &mut skills {
-            s.master_count = skill_masters.get(&s.name).map(|v| v.len()).unwrap_or(0);
+            s.master_count = skill_masters
+                .get(&(s.category, s.name.clone()))
+                .map(|v| v.len())
+                .unwrap_or(0);
         }
 
         let items = Self::load_items();
@@ -213,20 +219,36 @@ impl EncyclopediaRepo {
         self.items_by_id.get(&id).and_then(|&i| self.items.get(i))
     }
 
-    pub fn get_masters_of_skill(&self, skill_name: &str) -> Vec<SkillMaster> {
+    pub fn get_masters_of_skill(
+        &self,
+        skill_name: &str,
+        category: Option<SkillCategory>,
+    ) -> Vec<SkillMaster> {
         let simp = to_simplified(skill_name.trim());
+        if let Some(cat) = category {
+            return self
+                .skill_masters
+                .get(&(cat, simp))
+                .cloned()
+                .unwrap_or_default();
+        }
+        // Fallback when category omitted: check General first, then Military
+        if let Some(list) = self.skill_masters.get(&(SkillCategory::General, simp.clone())) {
+            return list.clone();
+        }
         self.skill_masters
-            .get(&simp)
-            .or_else(|| self.skill_masters.get(skill_name.trim()))
+            .get(&(SkillCategory::Military, simp))
             .cloned()
             .unwrap_or_default()
     }
 
     fn load_skills() -> Vec<SkillInfo> {
         let raw_general: Vec<RawGeneralSkill> =
-            serde_json::from_str(GENERAL_SKILLS_JSON.trim_start_matches('\u{feff}')).expect("parse GeneralSkills.json");
+            serde_json::from_str(GENERAL_SKILLS_JSON.trim_start_matches('\u{feff}'))
+                .expect("parse GeneralSkills.json");
         let raw_advisor: Vec<RawAdvisorSkill> =
-            serde_json::from_str(ADVISOR_SKILLS_JSON.trim_start_matches('\u{feff}')).expect("parse AdvisorSkills.json");
+            serde_json::from_str(ADVISOR_SKILLS_JSON.trim_start_matches('\u{feff}'))
+                .expect("parse AdvisorSkills.json");
 
         let mut list = Vec::with_capacity(raw_general.len() + raw_advisor.len());
 
@@ -292,24 +314,26 @@ impl EncyclopediaRepo {
         list
     }
 
-    fn load_generals(skills_by_name: &HashMap<String, &SkillInfo>) -> Vec<General> {
+    fn load_generals(skills_by_key: &HashMap<(SkillCategory, String), &SkillInfo>) -> Vec<General> {
         let raw_generals: Vec<RawGeneral> =
-            serde_json::from_str(GENERALS_JSON.trim_start_matches('\u{feff}')).expect("parse Generals.json");
+            serde_json::from_str(GENERALS_JSON.trim_start_matches('\u{feff}'))
+                .expect("parse Generals.json");
 
         let mut result = Vec::with_capacity(raw_generals.len());
         for raw in raw_generals {
             let name = to_simplified(&raw.name);
             let pinyin = get_pinyin_index(&name).to_string();
 
-            let seal_tier = if raw.str >= 95 {
+            // Symmetric seal classification: compare dominant stat within each tier
+            let seal_tier = if raw.str >= 95 && raw.str >= raw.int {
                 "无双"
             } else if raw.int >= 95 {
                 "谋主"
-            } else if raw.str >= 85 {
+            } else if raw.str >= 85 && raw.str >= raw.int {
                 "良将"
             } else if raw.int >= 85 {
                 "谋士"
-            } else if raw.str >= 70 {
+            } else if raw.str >= 70 || raw.int >= 70 {
                 "裨将"
             } else {
                 "白身"
@@ -319,27 +343,31 @@ impl EncyclopediaRepo {
             let mut skill_tree: Vec<SkillTreeNode> = Vec::new();
             for gs in raw.general_skill_tree {
                 let sname = to_simplified(&gs.name);
-                let info = skills_by_name.get(&sname);
+                let info = skills_by_key.get(&(SkillCategory::General, sname.clone()));
                 skill_tree.push(SkillTreeNode {
                     level: gs.level,
                     skill_id: gs.skill_id,
                     skill_name: sname,
                     category: SkillCategory::General,
                     mp_cost: info.map(|s| s.mp_cost).unwrap_or(20),
-                    description: info.map(|s| s.description.clone()).unwrap_or_else(|| "武将战技".to_string()),
+                    description: info
+                        .map(|s| s.description.clone())
+                        .unwrap_or_else(|| "武将战技".to_string()),
                     damage_detail: info.map(|s| s.damage_detail.clone()).unwrap_or_default(),
                 });
             }
             for as_ in raw.advisor_skill_tree {
                 let sname = to_simplified(&as_.name);
-                let info = skills_by_name.get(&sname);
+                let info = skills_by_key.get(&(SkillCategory::Military, sname.clone()));
                 skill_tree.push(SkillTreeNode {
                     level: as_.level,
                     skill_id: as_.skill_id + 1000,
                     skill_name: sname,
                     category: SkillCategory::Military,
                     mp_cost: 0,
-                    description: info.map(|s| s.description.clone()).unwrap_or_else(|| "战前军师技".to_string()),
+                    description: info
+                        .map(|s| s.description.clone())
+                        .unwrap_or_else(|| "战前军师技".to_string()),
                     damage_detail: info.map(|s| s.damage_detail.clone()).unwrap_or_default(),
                 });
             }
@@ -384,10 +412,11 @@ impl EncyclopediaRepo {
             (JEWELRY_JSON, ItemCategory::Treasure),
         ] {
             let raw_list: Vec<RawItem> =
-                serde_json::from_str(json.trim_start_matches('\u{feff}')).expect("parse items json");
+                serde_json::from_str(json.trim_start_matches('\u{feff}'))
+                    .expect("parse items json");
             for r in raw_list {
                 let name = to_simplified(&r.name);
-                let desc = to_simplified(&r.description);
+                let mut desc = to_simplified(&r.description);
 
                 let category = match r.item_type.as_str() {
                     "JEWEL_WEAPON" => ItemCategory::Weapon,
@@ -414,24 +443,25 @@ impl EncyclopediaRepo {
                 }
                 .to_string();
 
-                let special_effect = if desc.contains("无法退兵无效") {
-                    "免疫无法退兵（必可安全撤退）".to_string()
-                } else if r.str > 0 && r.int > 0 {
-                    format!("武力+{} 智力+{}", r.str, r.int)
-                } else if r.str > 0 {
-                    format!("武力 +{}", r.str)
-                } else if r.int > 0 {
-                    format!("智力 +{}", r.int)
-                } else if r.speed > 0 {
-                    format!("速度 +{}", r.speed)
-                } else if r.max_hp > 0 {
-                    format!("体力上限 +{}", r.max_hp)
-                } else if r.max_mp > 0 {
-                    format!("技力上限 +{}", r.max_mp)
-                } else if r.loyal > 0 {
-                    format!("忠诚度 +{}", r.loyal)
-                } else {
+                // Reconcile Books.json description text with actual numeric Int bonus
+                if category == ItemCategory::Book && r.int > 0 {
+                    desc = format!("智力上升 {} 点（实装数值，使用等级 {}）。", r.int, r.level);
+                }
+
+                let mut parts: Vec<String> = Vec::new();
+                if r.str > 0 { parts.push(format!("武力 +{}", r.str)); }
+                if r.int > 0 { parts.push(format!("智力 +{}", r.int)); }
+                if r.speed > 0 { parts.push(format!("速度 +{}", r.speed)); }
+                if r.max_hp > 0 { parts.push(format!("体力 +{}", r.max_hp)); }
+                if r.max_mp > 0 { parts.push(format!("技力 +{}", r.max_mp)); }
+                if r.loyal > 0 { parts.push(format!("忠诚 +{}", r.loyal)); }
+                if desc.contains("无法退兵无效") {
+                    parts.push("免疫无法退兵".to_string());
+                }
+                let special_effect = if parts.is_empty() {
                     desc.clone()
+                } else {
+                    parts.join(" · ")
                 };
 
                 items.push(ItemInfo {
@@ -456,7 +486,8 @@ impl EncyclopediaRepo {
 
     fn load_formations_and_troops() -> (Vec<FormationInfo>, Vec<TroopCounterInfo>) {
         let root: RawFormationsRoot =
-            serde_json::from_str(FORMATIONS_JSON.trim_start_matches('\u{feff}')).expect("parse Formations.json");
+            serde_json::from_str(FORMATIONS_JSON.trim_start_matches('\u{feff}'))
+                .expect("parse Formations.json");
 
         let formation_matrix = official_formation_matrix();
         let formations = root
@@ -544,7 +575,8 @@ fn official_formation_matrix() -> HashMap<&'static str, HashMap<String, i32>> {
     ];
     let mut map = HashMap::new();
     for (name, pairs) in rows {
-        let mut inner = HashMap::new();
+        let mut inner = HashMap::with_capacity(9);
+        inner.insert(name.to_string(), 0);
         for (target, val) in pairs {
             inner.insert(target.to_string(), val);
         }

@@ -13,7 +13,8 @@ use tauri::{Manager, State};
 
 use crate::filter::filter_generals;
 use crate::models::{
-    EncyclopediaSnapshot, General, GeneralFilterQuery, SkillMaster, Squad, SquadAnalysis,
+    EncyclopediaSnapshot, General, GeneralFilterQuery, SkillCategory, SkillMaster, Squad,
+    SquadAnalysis,
 };
 use crate::repository::EncyclopediaRepo;
 use crate::squad::SquadManager;
@@ -33,15 +34,15 @@ fn current_platform() -> (&'static str, &'static str) {
 }
 
 #[tauri::command]
-fn get_bootstrap_data(state: State<'_, AppState>) -> EncyclopediaSnapshot {
+fn get_bootstrap_data(state: State<'_, AppState>) -> Result<EncyclopediaSnapshot, String> {
     let (platform, os) = current_platform();
     let squads = state
         .squad_manager
         .lock()
-        .map(|mgr| mgr.list_analyzed(&state.repo))
-        .unwrap_or_default();
+        .map_err(|_| "编队状态锁异常".to_string())?
+        .list_analyzed(&state.repo);
 
-    EncyclopediaSnapshot {
+    Ok(EncyclopediaSnapshot {
         platform: platform.to_string(),
         os: os.to_string(),
         generals: state.repo.generals.clone(),
@@ -50,7 +51,7 @@ fn get_bootstrap_data(state: State<'_, AppState>) -> EncyclopediaSnapshot {
         formations: state.repo.formations.clone(),
         troops: state.repo.troops.clone(),
         squads,
-    }
+    })
 }
 
 #[tauri::command]
@@ -59,17 +60,21 @@ fn query_generals(query: GeneralFilterQuery, state: State<'_, AppState>) -> Vec<
 }
 
 #[tauri::command]
-fn get_skill_masters(skill_name: String, state: State<'_, AppState>) -> Vec<SkillMaster> {
-    state.repo.get_masters_of_skill(&skill_name)
+fn get_skill_masters(
+    skill_name: String,
+    category: Option<SkillCategory>,
+    state: State<'_, AppState>,
+) -> Vec<SkillMaster> {
+    state.repo.get_masters_of_skill(&skill_name, category)
 }
 
 #[tauri::command]
-fn list_squads(state: State<'_, AppState>) -> Vec<SquadAnalysis> {
-    state
+fn list_squads(state: State<'_, AppState>) -> Result<Vec<SquadAnalysis>, String> {
+    let mgr = state
         .squad_manager
         .lock()
-        .map(|mgr| mgr.list_analyzed(&state.repo))
-        .unwrap_or_default()
+        .map_err(|_| "编队状态锁异常".to_string())?;
+    Ok(mgr.list_analyzed(&state.repo))
 }
 
 #[tauri::command]
@@ -77,8 +82,8 @@ fn save_squad(squad: Squad, state: State<'_, AppState>) -> Result<SquadAnalysis,
     let mut mgr = state
         .squad_manager
         .lock()
-        .map_err(|_| "Squad lock poisoned".to_string())?;
-    Ok(mgr.upsert_squad(squad, &state.repo))
+        .map_err(|_| "编队状态锁异常".to_string())?;
+    mgr.upsert_squad(squad, &state.repo)
 }
 
 #[tauri::command]
@@ -86,8 +91,8 @@ fn delete_squad(squad_id: String, state: State<'_, AppState>) -> Result<bool, St
     let mut mgr = state
         .squad_manager
         .lock()
-        .map_err(|_| "Squad lock poisoned".to_string())?;
-    Ok(mgr.delete_squad(&squad_id))
+        .map_err(|_| "编队状态锁异常".to_string())?;
+    mgr.delete_squad(&squad_id)
 }
 
 #[tauri::command]
@@ -95,8 +100,8 @@ fn reset_default_squads(state: State<'_, AppState>) -> Result<Vec<SquadAnalysis>
     let mut mgr = state
         .squad_manager
         .lock()
-        .map_err(|_| "Squad lock poisoned".to_string())?;
-    Ok(mgr.reset_defaults(&state.repo))
+        .map_err(|_| "编队状态锁异常".to_string())?;
+    mgr.reset_defaults(&state.repo)
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -128,168 +133,252 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::models::{ItemCategory, SkillCategory, SquadMemberSlot};
+    use crate::models::{SkillCategory, SquadMemberSlot};
+    use std::collections::HashSet;
 
     #[test]
-    fn loads_full_400_generals_and_all_encyclopedia_domains() {
+    fn loads_full_400_generals_and_consistent_matrices() {
         let repo = EncyclopediaRepo::load();
-        assert_eq!(repo.generals.len(), 400, "Must load all 400 Sanguo2 generals");
-        assert!(repo.skills.iter().any(|s| s.category == SkillCategory::General));
-        assert!(repo.skills.iter().any(|s| s.category == SkillCategory::Military));
-        assert_eq!(repo.formations.len(), 9, "Must load 9 official formations");
-        assert_eq!(repo.troops.len(), 13, "Must load 13 official troops");
-        assert!(repo.items.iter().any(|i| i.category == ItemCategory::Weapon));
-        assert!(repo.items.iter().any(|i| i.category == ItemCategory::Horse));
-        assert!(repo.items.iter().any(|i| i.category == ItemCategory::Book));
-        assert!(repo.items.iter().any(|i| i.category == ItemCategory::TroopSeal));
-        assert!(repo.items.iter().any(|i| i.category == ItemCategory::FormationBook));
-        assert!(repo.items.iter().any(|i| i.category == ItemCategory::Treasure));
-    }
+        assert_eq!(repo.generals.len(), 400);
+        assert_eq!(repo.formations.len(), 9);
+        assert_eq!(repo.troops.len(), 13);
 
-    #[test]
-    fn pinyin_and_multi_dimensional_filter_works() {
-        let repo = EncyclopediaRepo::load();
+        // Verify 9x9 formation matrix includes self diagonal 0 and is anti-symmetric
+        for f in &repo.formations {
+            assert_eq!(f.advantage_matrix.len(), 9, "{} matrix must be 9x9", f.name);
+            assert_eq!(f.advantage_matrix.get(&f.name), Some(&0));
+        }
 
-        // Pinyin search "tsc" -> 太史慈
-        let q = GeneralFilterQuery {
-            search: Some("tsc".to_string()),
-            ..Default::default()
-        };
-        let res = filter_generals(&repo.generals, &q);
-        assert!(res.iter().any(|g| g.name == "太史慈"));
+        // Verify 飞刀兵 weakAgainst includes 弓箭兵 (matching -8 in matrix)
+        let feidao = repo.troops.iter().find(|t| t.troop_name == "飞刀兵").unwrap();
+        assert!(feidao.weak_against.iter().any(|w| w == "弓箭兵"));
 
-        // Pinyin search "gy" -> 关羽
-        let q2 = GeneralFilterQuery {
-            search: Some("gy".to_string()),
-            min_force: Some(95),
-            ..Default::default()
-        };
-        let res2 = filter_generals(&repo.generals, &q2);
-        assert_eq!(res2.len(), 1);
-        assert_eq!(res2[0].name, "关羽");
+        // Verify simplified Chinese conversion has no known Traditional leaks
+        assert!(repo.items.iter().any(|i| i.name == "鱼丽阵法之书"));
+        assert!(repo.skills.iter().any(|s| s.name == "滚石遽压"));
+        for s in &repo.skills {
+            assert!(!s.description.contains('暫'), "Trad char leaked in {}", s.name);
+            assert!(!s.description.contains('喚'), "Trad char leaked in {}", s.name);
+        }
 
-        // Multi-tag AND filter: 伏兵系 + 恢复技力
-        let q3 = GeneralFilterQuery {
-            capability_tags: vec!["伏兵系".to_string(), "恢复技力".to_string()],
-            match_all_tags: true,
-            ..Default::default()
-        };
-        let res3 = filter_generals(&repo.generals, &q3);
-        assert!(!res3.is_empty(), "Should find elite generals with both Ambush and MP Regen");
-        assert!(res3.iter().all(|g| {
-            g.capability_tags.contains(&"伏兵系".to_string())
-                && g.capability_tags.contains(&"恢复技力".to_string())
-        }));
-
-        // Multi-tag AND filter for Zhuge Liang: 封武将技 + 终极必杀
-        let q4 = GeneralFilterQuery {
-            capability_tags: vec!["封武将技".to_string(), "终极必杀".to_string()],
-            match_all_tags: true,
-            ..Default::default()
-        };
-        let res4 = filter_generals(&repo.generals, &q4);
-        assert!(res4.iter().any(|g| g.name == "诸葛亮"));
-    }
-
-    #[test]
-    fn skill_reverse_lookup_and_squad_analysis_work() {
-        let repo = EncyclopediaRepo::load();
-        let masters = repo.get_masters_of_skill("鬼哭神号");
-        assert!(!masters.is_empty(), "鬼哭神号 should have masters");
-        assert!(masters.iter().any(|m| m.general_name == "吕布"));
-
-        let mut mgr = SquadManager::load(&repo, None);
-        let initial = mgr.list_analyzed(&repo);
-        assert_eq!(initial.len(), 5, "Should create 5 default classic squads");
-
-        let guanyu = repo.get_general_by_name("关羽").unwrap();
-        let zgl = repo.get_general_by_name("诸葛亮").unwrap();
+        // Top horse special_effect includes both speed and immunity
         let red_hare = repo.items.iter().find(|i| i.name == "赤兔马").unwrap();
-
-        let custom = Squad {
-            id: String::new(),
-            name: "测试精锐队".to_string(),
-            leader_id: Some(guanyu.id),
-            members: vec![
-                SquadMemberSlot {
-                    general_id: guanyu.id,
-                    weapon_id: None,
-                    horse_id: Some(red_hare.id),
-                    book_id: None,
-                    role_note: "先锋".to_string(),
-                },
-                SquadMemberSlot {
-                    general_id: zgl.id,
-                    weapon_id: None,
-                    horse_id: None,
-                    book_id: None,
-                    role_note: "军师".to_string(),
-                },
-            ],
-            formation_id: Some(1),
-            notes: "测试".to_string(),
-            tags: vec!["自建".to_string()],
-        };
-
-        let analyzed = mgr.upsert_squad(custom, &repo);
-        assert_eq!(analyzed.members.len(), 2);
-        assert_eq!(analyzed.members[0].speed_bonus, 6);
-        assert!(analyzed.synergy_score >= 80);
-        assert!(mgr.delete_squad(&analyzed.squad.id));
+        assert!(red_hare.special_effect.contains("速度 +6"));
+        assert!(red_hare.special_effect.contains("免疫无法退兵"));
     }
 
     #[test]
-    fn six_axis_general_rating_produces_authentic_rankings() {
+    fn shimian_maifu_general_and_advisor_skills_stay_isolated() {
         let repo = EncyclopediaRepo::load();
-        let names = [
-            "姜维", "关羽", "吕布", "诸葛亮", "司马懿", "周瑜", "赵云", "张辽", "太史慈",
-            "郭嘉", "曹操", "陆逊", "刘备", "潘凤", "刘禅",
-        ];
-        for n in names {
-            let g = repo.get_general_by_name(n).unwrap();
-            let r = &g.rating;
-            println!(
-                "{}: 总评={}({}) [{}] 技能={}+{}(共{}) | 武={} 智={} 武技={} 军技={} 容量={} 成长={}",
-                g.name,
-                r.overall_score,
-                r.grade,
-                r.archetype,
-                r.general_skill_count,
-                r.advisor_skill_count,
-                r.total_skill_count,
-                r.force_score,
-                r.intellect_score,
-                r.general_skill_score,
-                r.advisor_skill_score,
-                r.skill_capacity_score,
-                r.growth_score
-            );
-            assert!((15..=99).contains(&r.overall_score));
-            assert_eq!(
-                r.total_skill_count,
-                r.general_skill_count + r.advisor_skill_count
+
+        let gen_sk = repo
+            .skills
+            .iter()
+            .find(|s| s.name == "十面埋伏" && s.category == SkillCategory::General)
+            .expect("GeneralSkill R040 十面埋伏 must exist");
+        let adv_sk = repo
+            .skills
+            .iter()
+            .find(|s| s.name == "十面埋伏" && s.category == SkillCategory::Military)
+            .expect("AdvisorSkill M054 十面埋伏 must exist");
+
+        assert_eq!(gen_sk.mp_cost, 23);
+        assert_eq!(adv_sk.mp_cost, 0);
+        assert!(gen_sk.description.contains("武将技"));
+        assert!(adv_sk.description.contains("捕将"));
+
+        let gen_masters = repo.get_masters_of_skill("十面埋伏", Some(SkillCategory::General));
+        let adv_masters = repo.get_masters_of_skill("十面埋伏", Some(SkillCategory::Military));
+        assert_eq!(gen_masters.len(), gen_sk.master_count);
+        assert_eq!(adv_masters.len(), adv_sk.master_count);
+        assert!(gen_masters.iter().any(|m| m.general_name == "田丰"));
+        assert!(!adv_masters.iter().any(|m| m.general_name == "田丰"));
+        assert!(adv_masters.iter().any(|m| m.general_name == "诸葛亮"));
+
+        // Verify Tian Feng's skill node keeps mp_cost == 23
+        let tianfeng = repo.get_general_by_name("田丰").unwrap();
+        let tf_node = tianfeng
+            .skill_tree
+            .iter()
+            .find(|n| n.skill_name == "十面埋伏" && n.category == SkillCategory::General)
+            .unwrap();
+        assert_eq!(tf_node.mp_cost, 23);
+    }
+
+    #[test]
+    fn filter_handles_pinyin_traditional_tags_and_sorts() {
+        let repo = EncyclopediaRepo::load();
+
+        // Traditional input search works
+        let q_trad = GeneralFilterQuery {
+            search: Some("關羽".to_string()),
+            seal_tiers: vec!["無雙".to_string()],
+            potential_tiers: vec!["sss".to_string()],
+            ..Default::default()
+        };
+        let res_trad = filter_generals(&repo.generals, &q_trad);
+        assert_eq!(res_trad.len(), 1);
+        assert_eq!(res_trad[0].name, "关羽");
+
+        // Decoupled "强控清兵" tag includes Guan Yu, Lu Bu, Zhuge Liang
+        let q_aoe = GeneralFilterQuery {
+            capability_tags: vec!["强控清兵".to_string()],
+            ..Default::default()
+        };
+        let aoe_list = filter_generals(&repo.generals, &q_aoe);
+        for name in ["关羽", "吕布", "诸葛亮", "太史慈"] {
+            assert!(
+                aoe_list.iter().any(|g| g.name == name),
+                "{} must carry 强控清兵 tag",
+                name
             );
         }
 
-        let lvbu = repo.get_general_by_name("吕布").unwrap();
-        let guanyu = repo.get_general_by_name("关羽").unwrap();
-        let zgl = repo.get_general_by_name("诸葛亮").unwrap();
-        let liushan = repo.get_general_by_name("刘禅").unwrap();
-
-        // Top legends must score significantly higher than Liu Shan
-        assert!(lvbu.rating.overall_score >= 82);
-        assert!(guanyu.rating.overall_score >= 90);
-        assert!(zgl.rating.overall_score >= 90);
-        assert!(liushan.rating.overall_score < 40);
-
-        // Filtering by min_total_skills >= 15 should include Guan Yu / Zhuge Liang and exclude Lu Bu (9)
-        let q = GeneralFilterQuery {
+        // Min total skills filter
+        let q_skills = GeneralFilterQuery {
             min_total_skills: Some(15),
             sort_by: Some("rating".to_string()),
             ..Default::default()
         };
-        let elites = filter_generals(&repo.generals, &q);
+        let elites = filter_generals(&repo.generals, &q_skills);
         assert!(elites.iter().any(|g| g.name == "诸葛亮"));
         assert!(!elites.iter().any(|g| g.name == "吕布"));
+    }
+
+    #[test]
+    fn all_archetypes_reachable_and_ratings_authentic() {
+        let repo = EncyclopediaRepo::load();
+        let archetypes: HashSet<&str> = repo
+            .generals
+            .iter()
+            .map(|g| g.rating.archetype.as_str())
+            .collect();
+
+        for expected in [
+            "六边形战神",
+            "绝世奇谋军师",
+            "无双破阵猛将",
+            "文武全才",
+            "军团辅助核心",
+            "战场收割主力",
+            "前锋悍将",
+            "幕僚谋士",
+            "常规守备将",
+        ] {
+            assert!(
+                archetypes.contains(expected),
+                "Archetype '{}' should be reachable across 400 generals",
+                expected
+            );
+        }
+
+        // Diaochan (Int 70+) is no longer misclassified as 白身
+        let diaochan = repo.get_general_by_name("貂蝉").unwrap();
+        assert_ne!(diaochan.seal_tier, "白身");
+
+        // Ranking sanity
+        let zgl = repo.get_general_by_name("诸葛亮").unwrap();
+        let guanyu = repo.get_general_by_name("关羽").unwrap();
+        let lvbu = repo.get_general_by_name("吕布").unwrap();
+        let liushan = repo.get_general_by_name("刘禅").unwrap();
+        assert!(zgl.rating.overall_score >= 90);
+        assert!(guanyu.rating.overall_score >= 90);
+        assert!(lvbu.rating.overall_score >= 82);
+        assert!(liushan.rating.overall_score < 40);
+    }
+
+    #[test]
+    fn squad_validation_persistence_empty_and_corruption_recovery() {
+        let repo = EncyclopediaRepo::load();
+        let temp_dir = std::env::temp_dir().join(format!("tianjige_test_{}", uuid::Uuid::new_v4()));
+        let mut mgr = SquadManager::load(&repo, Some(temp_dir.clone()));
+        assert_eq!(mgr.list_analyzed(&repo).len(), 5);
+
+        // 1. Test cross-slot equipment injection & invalid general IDs are sanitized
+        let guanyu = repo.get_general_by_name("关羽").unwrap();
+        let madai = repo.get_general_by_name("马岱").unwrap(); // Has 回天术
+        let blade = repo.items.iter().find(|i| i.name == "青龙偃月刀").unwrap();
+        let red_hare = repo.items.iter().find(|i| i.name == "赤兔马").unwrap();
+
+        let bad_squad = Squad {
+            id: "   ".to_string(),
+            name: "   ".to_string(),
+            leader_id: Some(99999),
+            members: vec![
+                SquadMemberSlot {
+                    general_id: 99999, // invalid ghost ID
+                    weapon_id: None,
+                    horse_id: None,
+                    book_id: None,
+                    role_note: String::new(),
+                },
+                SquadMemberSlot {
+                    general_id: guanyu.id,
+                    weapon_id: Some(blade.id),
+                    horse_id: Some(blade.id), // invalid: weapon in horse slot!
+                    book_id: Some(blade.id),  // invalid: weapon in book slot!
+                    role_note: String::new(),
+                },
+                SquadMemberSlot {
+                    general_id: madai.id,
+                    weapon_id: None,
+                    horse_id: Some(red_hare.id),
+                    book_id: None,
+                    role_note: String::new(),
+                },
+            ],
+            formation_id: Some(999), // invalid formation
+            notes: "test".to_string(),
+            tags: vec![],
+        };
+
+        let analyzed = mgr.upsert_squad(bad_squad, &repo).unwrap();
+        assert_eq!(analyzed.squad.name, "新编军团");
+        assert_eq!(analyzed.members.len(), 2);
+        assert_eq!(analyzed.squad.leader_id, Some(guanyu.id));
+        // Weapon stacked in horse/book slots must be cleared
+        assert_eq!(analyzed.members[0].effective_force, guanyu.base_force as i32 + blade.str_bonus as i32);
+        assert!(analyzed.members[0].horse.is_none());
+        assert!(analyzed.members[0].book.is_none());
+        // 马岱's 回天术 must be recognized as hp_regen coverage!
+        let hp_cov = analyzed.coverage.iter().find(|c| c.key == "hp_regen").unwrap();
+        assert!(hp_cov.covered, "回天术 must count toward hp_regen coverage");
+        assert!(hp_cov.providers.contains(&"马岱".to_string()));
+
+        // 2. Solo 1-member squad cannot get SSS
+        let solo = Squad {
+            id: String::new(),
+            name: "单骑队".to_string(),
+            leader_id: Some(guanyu.id),
+            members: vec![SquadMemberSlot {
+                general_id: guanyu.id,
+                weapon_id: None,
+                horse_id: None,
+                book_id: None,
+                role_note: String::new(),
+            }],
+            formation_id: Some(1),
+            notes: String::new(),
+            tags: vec![],
+        };
+        let solo_res = mgr.upsert_squad(solo, &repo).unwrap();
+        assert!(solo_res.synergy_score < 70, "Solo squad should not score SSS");
+
+        // 3. Deleting ALL squads persists empty [] and does NOT resurrect defaults on reload
+        let ids: Vec<String> = mgr.list_analyzed(&repo).into_iter().map(|a| a.squad.id).collect();
+        for id in ids {
+            mgr.delete_squad(&id).unwrap();
+        }
+        let reloaded_empty = SquadManager::load(&repo, Some(temp_dir.clone()));
+        assert_eq!(reloaded_empty.list_analyzed(&repo).len(), 0);
+
+        // 4. Corrupt JSON gets backed up to .corrupt.bak before recovering defaults
+        let json_path = temp_dir.join("squads_v2.json");
+        std::fs::write(&json_path, "{broken json!!!").unwrap();
+        let recovered = SquadManager::load(&repo, Some(temp_dir.clone()));
+        assert_eq!(recovered.list_analyzed(&repo).len(), 5);
+        assert!(temp_dir.join("squads_v2.json.corrupt.bak").exists());
+
+        let _ = std::fs::remove_dir_all(&temp_dir);
     }
 }

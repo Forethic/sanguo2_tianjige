@@ -1,8 +1,7 @@
-use crate::models::{GeneralPotential, SkillTreeNode};
+use crate::models::{GeneralPotential, SkillCategory, SkillTreeNode};
 
 /// Evaluates a general's cultivation potential and tactical capability tags
-/// based on authentic Sanguo2 mechanics (Lv.40 endgame skills, Lv.28 stagnation,
-/// Ambush/Heal/MP Regen coverage, and Force/Intellect stats).
+/// strictly aligned with authentic Sanguo2 `GeneralSkills.json` and `AdvisorSkills.json`.
 pub fn evaluate_potential(
     base_force: u8,
     base_intellect: u8,
@@ -45,20 +44,30 @@ pub fn evaluate_potential(
         badges.push("早期封顶".to_string());
         (
             3,
-            "早期绝学",
+            "早期封顶",
             format!("早期封顶：最高技能仅 Lv.{}，前期过渡适用。", max_skill_level),
         )
     };
 
-    let total_skills_bonus = ((skill_tree.len() as i32) / 3).min(3);
+    let total_skills_bonus = ((skill_tree.len() as i32) / 4).min(3);
     late_game_score = (late_game_score + total_skills_bonus).min(35);
 
-    // 2. Core skill kit quality (0..=35)
-    let has = |kw: &str| skill_tree.iter().any(|s| s.skill_name.contains(kw));
+    // 2. Core skill kit quality (0..=35), respecting SkillCategory!
+    let has_gen = |kw: &str| {
+        skill_tree
+            .iter()
+            .any(|s| s.category == SkillCategory::General && s.skill_name.contains(kw))
+    };
+    let has_adv = |kw: &str| {
+        skill_tree
+            .iter()
+            .any(|s| s.category == SkillCategory::Military && s.skill_name.contains(kw))
+    };
     let mut skill_kit_score = 0;
 
-    let has_ambush_major = has("伏兵班阵") || has("后伏班阵") || has("伏兵连阵") || has("后伏连阵");
-    let has_ambush_minor = has("伏兵") || has("后伏");
+    // Authentic Sanguo2 ambush hierarchy: 伏兵连阵/后伏军阵/后伏兵阵 > 伏兵排阵/伏兵班阵/后伏连兵/伏兵组阵
+    let has_ambush_major = has_gen("伏兵连阵") || has_gen("后伏军阵") || has_gen("后伏兵阵");
+    let has_ambush_minor = has_gen("伏兵") || has_gen("后伏");
     if has_ambush_major {
         skill_kit_score += 14;
         badges.push("精锐伏兵".to_string());
@@ -69,72 +78,89 @@ pub fn evaluate_potential(
         cap_tags.push("伏兵系".to_string());
     }
 
-    if has("生疗术") {
-        skill_kit_score += 12;
-        badges.push("生疗不灭".to_string());
+    // Authentic Sanguo2 healing skills: 回天术 (R060), 命疗术 (R001), 恢复体力, 增加体力
+    if has_gen("回天术") || has_adv("恢复体力(高)") {
+        skill_kit_score += 11;
+        badges.push("回天续航".to_string());
         cap_tags.push("恢复体力".to_string());
-    } else if has("体疗术") {
-        skill_kit_score += 9;
-        badges.push("体疗自愈".to_string());
-        cap_tags.push("恢复体力".to_string());
-    } else if has("命疗术") || has("回天术") || has("恢复体力") || has("增加体力") {
-        skill_kit_score += 6;
-        badges.push("命疗续航".to_string());
+    } else if has_gen("命疗术") || has_adv("恢复体力") || has_adv("增加体力") {
+        skill_kit_score += 7;
+        badges.push("体力续航".to_string());
         cap_tags.push("恢复体力".to_string());
     }
 
-    if has("恢复技力") {
-        skill_kit_score += 10;
+    if has_adv("恢复技力") {
+        skill_kit_score += 11;
         badges.push("技力源泉".to_string());
         cap_tags.push("恢复技力".to_string());
-    } else if has("保留气力") || has("快速集气") {
+    } else if has_adv("增加技力(高)") || has_adv("保留气力") || has_adv("快速集气") {
         skill_kit_score += 6;
         badges.push("法力聚气".to_string());
     }
 
-    if has("快速集气") {
+    if has_adv("快速集气") {
         cap_tags.push("快速集气".to_string());
     }
-    if has("保留气力") {
+    if has_adv("保留气力") {
         cap_tags.push("保留气力".to_string());
     }
 
-    if has("鬼哭神号") || has("天地无用") {
+    // Decouple capability tags from mutually exclusive scoring so legends with BOTH
+    // 鬼哭神号/天地无用 AND 烈火旋灯/狂雷天牢/神鬼乱舞 receive BOTH tags!
+    let has_ultimate = has_gen("鬼哭神号") || has_gen("天地无用");
+    let has_top_combat = has_gen("狂雷天牢")
+        || has_gen("神鬼乱舞")
+        || has_gen("烈火旋灯")
+        || has_gen("炎龙绝杀")
+        || has_gen("黄龙天翔")
+        || has_gen("大地狂啸")
+        || has_gen("冰岚刃舞");
+    let has_aoe_wipe = has_gen("神火怒张")
+        || has_gen("神火旋张")
+        || has_gen("炎龙杀阵")
+        || has_gen("炎龙怒涛")
+        || has_gen("分身斩")
+        || has_gen("剑轮舞")
+        || has_gen("神剑闪华");
+
+    if has_ultimate {
         skill_kit_score += 12;
         badges.push("灭世神技".to_string());
         cap_tags.push("终极必杀".to_string());
-    } else if has("狂雷天牢") || has("天地狂雷") || has("神鬼乱舞") || has("烈火旋灯") || has("神火旋灯") {
+    } else if has_top_combat {
         skill_kit_score += 9;
         badges.push("强控清兵".to_string());
-        cap_tags.push("强控清兵".to_string());
-    } else if has("神火怒张") || has("炎龙杀阵") || has("分身斩") || has("剑轮舞") || has("神剑闪华") {
+    } else if has_aoe_wipe {
         skill_kit_score += 6;
         badges.push("横扫千军".to_string());
+    }
+
+    if has_top_combat || has_aoe_wipe {
         cap_tags.push("强控清兵".to_string());
     }
 
-    if has("金蝉脱壳") {
+    if has_adv("金蝉脱壳") {
         skill_kit_score += 6;
         badges.push("绝命脱壳".to_string());
         cap_tags.push("金蝉脱壳".to_string());
     }
-    if has("离间计") {
+    if has_adv("离间计") {
         skill_kit_score += 5;
         badges.push("离间策反".to_string());
         cap_tags.push("离间计".to_string());
     }
-    if has("封武将技") {
+    if has_adv("封武将技") {
         skill_kit_score += 6;
         badges.push("封印奇谋".to_string());
         cap_tags.push("封武将技".to_string());
     }
-    if has("十面埋伏") || has("劝降") {
+    if has_adv("十面埋伏") || has_adv("劝降") {
         cap_tags.push("捕将劝降".to_string());
     }
-    if has("增加经验") {
+    if has_adv("增加经验") {
         cap_tags.push("练级辅助".to_string());
     }
-    if has("强化士兵") || has("强化武将") {
+    if has_adv("强化士兵") || has_adv("强化武将") {
         cap_tags.push("强化增益".to_string());
     }
 
@@ -161,7 +187,7 @@ pub fn evaluate_potential(
     let combined_score = force_score + int_score;
     let attribute_score = dominant_score.max(combined_score).min(25);
 
-    // 4. Versatility score (0..=5)
+    // 4. Versatility score (0..=5, all 5 points reachable)
     let mut versatility_score = 0;
     if (base_force >= 80 && base_intellect >= 70) || (base_force >= 70 && base_intellect >= 80) {
         versatility_score += 3;
@@ -174,9 +200,15 @@ pub fn evaluate_potential(
         versatility_score += 2;
         badges.push("算无遗策".to_string());
     }
+    if skill_tree.len() >= 14 {
+        versatility_score += 2;
+    } else if skill_tree.len() >= 11 {
+        versatility_score += 1;
+    }
     versatility_score = versatility_score.min(5);
 
-    let overall_score = (late_game_score + skill_kit_score + attribute_score + versatility_score).clamp(15, 100);
+    let overall_score = (late_game_score + skill_kit_score + attribute_score + versatility_score)
+        .clamp(15, 100);
 
     let (tier, tier_badge, tier_color, star_rating, tactical_comment) = if overall_score >= 88 {
         (
@@ -190,7 +222,7 @@ pub fn evaluate_potential(
         (
             "SS",
             "核心·SS",
-            "#FF7A30",
+            "#FF8547",
             4.5,
             format!("军团中坚砥柱！成长至 Lv.{}，攻守兼备，征战破城核心主力。", max_skill_level),
         )
@@ -198,7 +230,7 @@ pub fn evaluate_potential(
         (
             "S",
             "中坚·S",
-            "#3DA5D9",
+            "#4DB2F0",
             4.0,
             format!("良才善战！技能实用且成长至 Lv.{}，可独当一面或任精锐副将。", max_skill_level),
         )
@@ -206,7 +238,7 @@ pub fn evaluate_potential(
         (
             "A",
             "平庸·A",
-            "#A89E8C",
+            "#C5B9A3",
             3.0,
             format!("前期过渡将领。技能止步 Lv.{}，宜于守备城池或二线策应。", max_skill_level),
         )
@@ -214,7 +246,7 @@ pub fn evaluate_potential(
         (
             "B",
             "驽钝·B",
-            "#706657",
+            "#A39683",
             2.0,
             format!("潜质偏低。技能上限仅 Lv.{}，适合初期巡城运粮或内政搜索。", max_skill_level),
         )
