@@ -436,3 +436,15 @@ dist/
 publish/
 *.zip
 
+
+# Node & Vite
+node_modules/
+dist/
+dist-ssr/
+*.local
+
+# Rust & Tauri
+src-tauri/target/
+src-tauri/gen/
+src-tauri/WixTools/
+Cargo.lock
