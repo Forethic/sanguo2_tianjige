@@ -18,6 +18,7 @@ import { tianjigeApi } from "../../services/api";
 import { GeneralAvatar } from "../common/GeneralAvatar";
 import { PotentialPill, SealBadge } from "../common/SealBadge";
 import { BottomSheet } from "../common/BottomSheet";
+import { EmptyState } from "../common/EmptyState";
 import {
   FILTER_PRESETS,
   GeneralFilterPanel,
@@ -29,6 +30,7 @@ interface GeneralsPageProps {
   allGenerals: General[];
   isMobile: boolean;
   isSimulatedFrame: boolean;
+  focusGeneralId?: number | null;
   onQuickAddToSquad: (general: General) => void;
 }
 
@@ -46,6 +48,7 @@ export function GeneralsPage({
   allGenerals,
   isMobile,
   isSimulatedFrame,
+  focusGeneralId,
   onQuickAddToSquad,
 }: GeneralsPageProps) {
   const [query, setQuery] = useState<GeneralFilterQuery>(DEFAULT_GENERAL_FILTER);
@@ -54,17 +57,23 @@ export function GeneralsPage({
     return allGenerals.find((g) => g.name === "关羽") ?? allGenerals[0] ?? null;
   });
 
-  // Desktop UI state
   const [showFilterSidebar, setShowFilterSidebar] = useState(true);
   const [viewMode, setViewMode] = useState<"table" | "grid">("table");
-
-  // Mobile UI state
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
   const [mobileDetailOpen, setMobileDetailOpen] = useState(false);
 
-  // Skill Reverse Lookup state
   const [lookupSkill, setLookupSkill] = useState<string | null>(null);
   const [lookupMasters, setLookupMasters] = useState<SkillMaster[]>([]);
+
+  // External focus jump from CommandPalette or SkillsPage
+  useEffect(() => {
+    if (!focusGeneralId) return;
+    const found = allGenerals.find((g) => g.id === focusGeneralId);
+    if (found) {
+      setSelected(found);
+      if (isMobile) setMobileDetailOpen(true);
+    }
+  }, [focusGeneralId, allGenerals, isMobile]);
 
   useEffect(() => {
     let active = true;
@@ -98,28 +107,33 @@ export function GeneralsPage({
   const activeFilterCount = countActiveFilters(query);
 
   // =========================================================================
-  // MOBILE PRESENTATION (Touch-first Cards + Bottom Sheet Filters & Details)
+  // MOBILE PRESENTATION
   // =========================================================================
   if (isMobile) {
     return (
-      <div className="flex flex-col pb-4">
-        {/* Sticky Search & Quick Filter Bar */}
-        <div className="sticky top-0 z-20 space-y-2 border-b border-[#34291E] bg-[#1D1814]/95 px-3 py-2.5 backdrop-blur-md">
+      <div className="flex flex-col pb-5">
+        {/* Sticky Search & Filter Strip */}
+        <div className="sticky top-0 z-20 space-y-2 border-b border-border-subtle bg-[#1B1612]/94 px-3 py-2.5 backdrop-blur-md">
           <div className="flex items-center gap-2">
             <div className="relative flex-1">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8E8372]" />
+              <Search
+                aria-hidden="true"
+                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted"
+              />
               <input
-                type="text"
+                type="search"
+                aria-label="搜索武将或拼音"
                 value={query.search ?? ""}
                 onChange={(e) => setQuery({ ...query, search: e.target.value })}
                 placeholder="搜武将 / 拼音(gy/tsc) / 技能..."
-                className="h-10 w-full rounded-lg border border-[#4A3B2C] bg-[#15110E] pl-9 pr-8 text-sm text-[#E6DAC0] placeholder-[#706657] focus:border-[#C8A355] focus:outline-none"
+                className="h-10 w-full rounded-lg border border-border-default bg-surface-base pl-9 pr-8 text-sm text-ink-primary placeholder-ink-muted focus:border-gold focus:outline-none"
               />
               {query.search && (
                 <button
                   type="button"
+                  aria-label="清空搜索"
                   onClick={() => setQuery({ ...query, search: "" })}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#8E8372]"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-muted"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -131,26 +145,26 @@ export function GeneralsPage({
               onClick={() => setMobileFilterOpen(true)}
               className={`relative flex h-10 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold active:scale-95 ${
                 activeFilterCount > 0
-                  ? "border-[#C8A355] bg-[#3A2B1D] text-[#E8C982]"
-                  : "border-[#4A3B2C] bg-[#26201B] text-[#C8BBA4]"
+                  ? "border-gold bg-surface-active text-gold-bright"
+                  : "border-border-default bg-surface-card text-ink-secondary"
               }`}
             >
-              <SlidersHorizontal className="h-4 w-4" />
+              <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
               <span>筛选</span>
               {activeFilterCount > 0 && (
-                <span className="flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#A63428] px-1 text-[10px] text-white">
+                <span className="flex h-4 min-w-[16px] items-center justify-center rounded-full bg-cinnabar px-1 font-mono text-[10px] text-[#FAF0DC]">
                   {activeFilterCount}
                 </span>
               )}
             </button>
           </div>
 
-          {/* Horizontal Scrollable Presets & Sort */}
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
             <select
+              aria-label="排序方式"
               value={query.sortBy}
               onChange={(e) => setQuery({ ...query, sortBy: e.target.value })}
-              className="shrink-0 rounded-md border border-[#4A3B2C] bg-[#26201B] px-2 py-1 text-[11px] text-[#E8C982] focus:outline-none"
+              className="shrink-0 rounded-md border border-border-default bg-surface-card px-2 py-1 text-[11px] font-medium text-gold-bright focus:outline-none"
             >
               {SORT_OPTIONS.map((o) => (
                 <option key={o.key} value={o.key}>
@@ -161,51 +175,62 @@ export function GeneralsPage({
             <button
               type="button"
               onClick={() => setQuery({ ...query, sortAsc: !query.sortAsc })}
-              className="shrink-0 rounded-md border border-[#4A3B2C] bg-[#26201B] px-2 py-1 text-[11px] text-[#A89E8C]"
+              className="shrink-0 rounded-md border border-border-default bg-surface-card px-2 py-1 text-[11px] text-ink-secondary"
             >
-              {query.sortAsc ? "升序↑" : "降序↓"}
+              {query.sortAsc ? "升序 ↑" : "降序 ↓"}
             </button>
             {FILTER_PRESETS.slice(0, 4).map((p) => (
               <button
                 key={p.label}
                 type="button"
                 onClick={() => setQuery(p.apply())}
-                className="shrink-0 rounded-full border border-[#3E3226] bg-[#241E19] px-2.5 py-1 text-[11px] text-[#B8AC97] active:bg-[#3A2B1D]"
+                className="shrink-0 rounded-full border border-border-subtle bg-surface-panel px-2.5 py-1 text-[11px] text-ink-secondary active:border-gold active:bg-surface-active"
               >
                 {p.label}
               </button>
             ))}
           </div>
 
-          <div className="flex items-center justify-between text-[11px] text-[#8E8372]">
-            <span>共匹配 {filtered.length} 位名将</span>
+          <div className="flex items-center justify-between text-[11px] text-ink-muted">
+            <span>
+              共匹配 <strong className="font-mono text-gold-bright">{filtered.length}</strong> 位名将
+            </span>
             {activeFilterCount > 0 && (
               <button
                 type="button"
                 onClick={() => setQuery(DEFAULT_GENERAL_FILTER)}
-                className="text-[#E8C982] underline"
+                className="font-medium text-gold-bright underline underline-offset-2"
               >
-                清空条件
+                重置筛选
               </button>
             )}
           </div>
         </div>
 
         {/* Mobile Touch-Friendly Card Feed */}
-        <div className="space-y-2 px-3 pt-2.5">
+        <div className="space-y-2.5 px-3 pt-3">
           {filtered.slice(0, 120).map((g) => (
             <div
               key={g.id}
+              role="button"
+              tabIndex={0}
               onClick={() => {
                 setSelected(g);
                 setMobileDetailOpen(true);
               }}
-              className="card-surface flex items-center gap-3 rounded-lg p-2.5 active:scale-[0.99] active:border-[#C8A355]"
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  setSelected(g);
+                  setMobileDetailOpen(true);
+                }
+              }}
+              className="card-surface-interactive flex items-center gap-3 rounded-xl p-3 active:scale-[0.99]"
             >
               <GeneralAvatar src={g.avatarUrl} name={g.name} size="md" />
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-1.5">
-                  <span className="font-serif-cn text-base font-bold text-[#F0E3C8]">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="font-serif-cn text-base font-bold text-ink-primary">
                     {g.name}
                   </span>
                   <SealBadge tier={g.sealTier} size="xs" />
@@ -215,19 +240,17 @@ export function GeneralsPage({
                     color={g.potential.tierColor}
                   />
                 </div>
-                <div className="mt-1 flex items-center gap-2.5 font-mono text-xs">
-                  <span className="text-[#F2796B]">武 {g.baseForce}</span>
-                  <span className="text-[#7CC0F5]">智 {g.baseIntellect}</span>
-                  <span className="text-[#C8A355]">
-                    满技 Lv.{g.potential.maxSkillLevel}
-                  </span>
+                <div className="mt-1 flex items-center gap-3 font-mono text-xs">
+                  <span className="text-cinnabar-bright">武 {g.baseForce}</span>
+                  <span className="text-military-bright">智 {g.baseIntellect}</span>
+                  <span className="text-gold-bright">满技 Lv.{g.potential.maxSkillLevel}</span>
                 </div>
                 {g.potential.highlightBadges.length > 0 && (
-                  <div className="mt-1 flex flex-wrap gap-1">
+                  <div className="mt-1.5 flex flex-wrap gap-1">
                     {g.potential.highlightBadges.slice(0, 3).map((b) => (
                       <span
                         key={b}
-                        className="rounded bg-[#1B1612] px-1.5 py-0.5 text-[10px] text-[#B8AC97]"
+                        className="rounded border border-border-subtle bg-surface-base px-1.5 py-0.5 text-[10px] text-ink-secondary"
                       >
                         {b}
                       </span>
@@ -242,29 +265,33 @@ export function GeneralsPage({
                   onQuickAddToSquad(g);
                 }}
                 aria-label={`将${g.name}加入编队`}
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-[#C8A355]/50 bg-[#A63428]/25 text-[#E8C982] active:scale-95"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-gold/55 bg-cinnabar/28 text-gold-bright active:scale-95"
               >
-                <ShieldPlus className="h-4 w-4" />
+                <ShieldPlus className="h-4.5 w-4.5" />
               </button>
             </div>
           ))}
+
           {filtered.length > 120 && (
-            <div className="py-3 text-center text-xs text-[#8E8372]">
-              已显示前 120 位，请使用上方搜索或筛选缩小范围（共 {filtered.length} 位）
+            <div className="py-3 text-center text-xs text-ink-muted">
+              已展示前 120 位，请通过搜索或筛选精准定位（共 {filtered.length} 位）
             </div>
           )}
+
           {filtered.length === 0 && (
-            <div className="py-12 text-center text-sm text-[#8E8372]">
-              未找到符合条件的武将，可调整筛选条件重试
-            </div>
+            <EmptyState
+              title="未寻得合意名将"
+              description="当前多维筛选条件较为严格，可尝试放宽属性阈值或切换标签匹配模式。"
+              actionLabel="重置全部筛选"
+              onAction={() => setQuery(DEFAULT_GENERAL_FILTER)}
+            />
           )}
         </div>
 
-        {/* Mobile Bottom Sheet: Flexible Filter */}
         <BottomSheet
           open={mobileFilterOpen}
           onClose={() => setMobileFilterOpen(false)}
-          title="灵活多维筛选"
+          title="多维灵活过滤"
           subtitle={`当前匹配 ${filtered.length} 位武将`}
           contained={isSimulatedFrame}
         >
@@ -274,23 +301,26 @@ export function GeneralsPage({
             totalMatched={filtered.length}
             compact
           />
-          <div className="sticky bottom-0 mt-4 bg-[#221C17] pt-2">
+          <div className="sticky bottom-0 mt-4 bg-[#1E1914] pt-2">
             <button
               type="button"
               onClick={() => setMobileFilterOpen(false)}
-              className="w-full rounded-lg bg-gradient-to-r from-[#A63428] to-[#87241A] py-2.5 text-sm font-bold text-[#F5E6C8]"
+              className="btn-cinnabar w-full rounded-lg py-2.5 text-sm font-bold"
             >
               查看 {filtered.length} 位匹配武将
             </button>
           </div>
         </BottomSheet>
 
-        {/* Mobile Bottom Sheet: General Detail */}
         <BottomSheet
           open={mobileDetailOpen && selected != null}
           onClose={() => setMobileDetailOpen(false)}
-          title={selected ? `${selected.name} · 武将档案` : "武将档案"}
-          subtitle={selected ? `${selected.sealTier} · ${selected.potential.tierBadge}` : undefined}
+          title={selected ? `${selected.name} · 名将档案` : "名将档案"}
+          subtitle={
+            selected
+              ? `${selected.sealTier} · ${selected.potential.tierBadge}`
+              : undefined
+          }
           maxHeightClass="max-h-[90%]"
           contained={isSimulatedFrame}
         >
@@ -306,11 +336,10 @@ export function GeneralsPage({
           )}
         </BottomSheet>
 
-        {/* Mobile Bottom Sheet: Skill Reverse Lookup */}
         <BottomSheet
           open={lookupSkill != null}
           onClose={() => setLookupSkill(null)}
-          title={`「${lookupSkill ?? ""}」习得武将`}
+          title={`「${lookupSkill ?? ""}」习得名册`}
           subtitle={`共 ${lookupMasters.length} 位武将可习得此技`}
           contained={isSimulatedFrame}
         >
@@ -320,21 +349,21 @@ export function GeneralsPage({
                 key={`${m.generalId}-${m.learnLevel}`}
                 type="button"
                 onClick={() => handleJumpToGeneral(m.generalId)}
-                className="flex w-full items-center gap-3 rounded-lg border border-[#3A2F24] bg-[#1C1713] p-2.5 text-left active:border-[#C8A355]"
+                className="card-surface-interactive flex w-full items-center gap-3 rounded-lg p-2.5 text-left"
               >
                 <GeneralAvatar src={m.avatarUrl} name={m.generalName} size="sm" />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5">
-                    <span className="font-serif-cn text-sm font-bold text-[#E6DAC0]">
+                    <span className="font-serif-cn text-sm font-bold text-ink-primary">
                       {m.generalName}
                     </span>
                     <SealBadge tier={m.sealTier} size="xs" />
                   </div>
-                  <div className="text-xs text-[#A89E8C]">
+                  <div className="font-mono text-xs text-ink-secondary">
                     武 {m.baseForce} · 智 {m.baseIntellect}
                   </div>
                 </div>
-                <span className="rounded bg-[#3A2B1D] px-2 py-1 font-mono text-xs font-bold text-[#E8C982]">
+                <span className="rounded-md bg-surface-active px-2 py-1 font-mono text-xs font-bold text-gold-bright">
                   Lv.{m.learnLevel}
                 </span>
               </button>
@@ -350,9 +379,12 @@ export function GeneralsPage({
   // =========================================================================
   return (
     <div className="flex h-full w-full overflow-hidden">
-      {/* Left Collapsible Multi-Filter Sidebar */}
+      {/* Left Collapsible Multi-Filter Drawer */}
       {showFilterSidebar && (
-        <aside className="w-[278px] shrink-0 overflow-y-auto border-r border-[#34291E] bg-[#1B1612]/90 p-4">
+        <aside
+          aria-label="武将多维筛选面板"
+          className="w-[286px] shrink-0 overflow-y-auto border-r border-border-subtle bg-[#191410]/88 p-4"
+        >
           <GeneralFilterPanel
             query={query}
             onChange={setQuery}
@@ -364,39 +396,44 @@ export function GeneralsPage({
       {/* Center High-Density General Roster */}
       <section className="flex min-w-0 flex-1 flex-col overflow-hidden">
         {/* Desktop Toolbar */}
-        <div className="flex flex-wrap items-center gap-2.5 border-b border-[#34291E] bg-[#201A15] px-4 py-2.5">
+        <div className="flex flex-wrap items-center gap-2.5 border-b border-border-subtle bg-[#1E1914]/90 px-4 py-2.5">
           <button
             type="button"
             onClick={() => setShowFilterSidebar((v) => !v)}
-            className={`inline-flex items-center gap-1.5 rounded border px-2.5 py-1.5 text-xs transition-colors ${
+            className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-semibold transition-colors ${
               showFilterSidebar || activeFilterCount > 0
-                ? "border-[#C8A355]/70 bg-[#35281C] text-[#E8C982]"
-                : "border-[#4A3B2C] bg-[#26201B] text-[#A89E8C]"
+                ? "border-gold/65 bg-surface-active text-gold-bright"
+                : "border-border-default bg-surface-card text-ink-secondary hover:text-ink-primary"
             }`}
           >
-            <SlidersHorizontal className="h-3.5 w-3.5" />
+            <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
             <span>灵活筛选</span>
             {activeFilterCount > 0 && (
-              <span className="rounded bg-[#A63428] px-1 text-[10px] text-white">
+              <span className="rounded bg-cinnabar px-1.5 py-[1px] font-mono text-[10px] text-[#FAF0DC]">
                 {activeFilterCount}
               </span>
             )}
           </button>
 
           <div className="relative min-w-[220px] flex-1">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#8E8372]" />
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted"
+            />
             <input
-              type="text"
+              type="search"
+              aria-label="检索武将名称、拼音首字母或技能"
               value={query.search ?? ""}
               onChange={(e) => setQuery({ ...query, search: e.target.value })}
-              placeholder="输入武将名 / 拼音首字母 (如 gy、tsc、zgl) / 技能名秒搜..."
-              className="w-full rounded border border-[#4A3B2C] bg-[#16120F] py-1.5 pl-8 pr-7 text-xs text-[#E6DAC0] placeholder-[#6E6456] focus:border-[#C8A355] focus:outline-none"
+              placeholder="输入武将名 / 拼音首字母 (gy、tsc、zgl) / 技能名秒搜..."
+              className="w-full rounded-md border border-border-default bg-surface-base py-1.5 pl-8.5 pr-7 text-xs text-ink-primary placeholder-ink-muted focus:border-gold focus:outline-none"
             />
             {query.search && (
               <button
                 type="button"
+                aria-label="清空检索"
                 onClick={() => setQuery({ ...query, search: "" })}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-[#8E8372] hover:text-[#E8C982]"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-ink-muted hover:text-gold-bright"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -405,9 +442,10 @@ export function GeneralsPage({
 
           <div className="flex items-center gap-1.5">
             <select
+              aria-label="排序字段"
               value={query.sortBy}
               onChange={(e) => setQuery({ ...query, sortBy: e.target.value })}
-              className="rounded border border-[#4A3B2C] bg-[#16120F] px-2 py-1.5 text-xs text-[#E6DAC0] focus:border-[#C8A355] focus:outline-none"
+              className="rounded-md border border-border-default bg-surface-base px-2.5 py-1.5 text-xs text-ink-primary focus:border-gold focus:outline-none"
             >
               {SORT_OPTIONS.map((o) => (
                 <option key={o.key} value={o.key}>
@@ -418,19 +456,26 @@ export function GeneralsPage({
             <button
               type="button"
               onClick={() => setQuery({ ...query, sortAsc: !query.sortAsc })}
-              title="切换升降序"
-              className="inline-flex items-center gap-1 rounded border border-[#4A3B2C] bg-[#26201B] px-2 py-1.5 text-xs text-[#C8A355] hover:border-[#C8A355]"
+              aria-label="切换升降序"
+              className="inline-flex items-center gap-1 rounded-md border border-border-default bg-surface-card px-2.5 py-1.5 text-xs font-medium text-gold-bright hover:border-gold"
             >
-              <ArrowUpDown className="h-3.5 w-3.5" />
+              <ArrowUpDown className="h-3.5 w-3.5" aria-hidden="true" />
               {query.sortAsc ? "升" : "降"}
             </button>
-            <div className="inline-flex rounded border border-[#4A3B2C] bg-[#16120F] p-0.5">
+            <div
+              role="group"
+              aria-label="列表视图模式"
+              className="inline-flex rounded-md border border-border-default bg-surface-base p-0.5"
+            >
               <button
                 type="button"
                 onClick={() => setViewMode("table")}
+                aria-label="表格视图"
                 title="高密度表格视图"
-                className={`rounded p-1 ${
-                  viewMode === "table" ? "bg-[#3A2B1D] text-[#E8C982]" : "text-[#8E8372]"
+                className={`rounded p-1.5 ${
+                  viewMode === "table"
+                    ? "bg-surface-active text-gold-bright"
+                    : "text-ink-muted hover:text-ink-primary"
                 }`}
               >
                 <Table2 className="h-3.5 w-3.5" />
@@ -438,9 +483,12 @@ export function GeneralsPage({
               <button
                 type="button"
                 onClick={() => setViewMode("grid")}
+                aria-label="卡片视图"
                 title="将星卡片视图"
-                className={`rounded p-1 ${
-                  viewMode === "grid" ? "bg-[#3A2B1D] text-[#E8C982]" : "text-[#8E8372]"
+                className={`rounded p-1.5 ${
+                  viewMode === "grid"
+                    ? "bg-surface-active text-gold-bright"
+                    : "text-ink-muted hover:text-ink-primary"
                 }`}
               >
                 <LayoutGrid className="h-3.5 w-3.5" />
@@ -451,31 +499,45 @@ export function GeneralsPage({
 
         {/* Roster List / Grid */}
         <div className="min-h-0 flex-1 overflow-y-auto">
-          {viewMode === "table" ? (
+          {filtered.length === 0 ? (
+            <EmptyState
+              title="无符合条件之名将"
+              description="请尝试放宽武力/智力滑块或将核心标签切换为「任一满足(或)」。"
+              actionLabel="一键重置筛选"
+              onAction={() => setQuery(DEFAULT_GENERAL_FILTER)}
+            />
+          ) : viewMode === "table" ? (
             <table className="w-full border-collapse text-left text-xs">
-              <thead className="sticky top-0 z-10 border-b border-[#3E3226] bg-[#1A1511] text-[11px] text-[#8E8372]">
+              <thead className="sticky top-0 z-10 border-b border-border-default bg-[#191410]/96 text-[11px] text-ink-muted backdrop-blur-sm">
                 <tr>
-                  <th className="py-2 pl-4 pr-2 font-medium">武将</th>
-                  <th className="px-2 py-2 font-medium">印信</th>
-                  <th className="px-2 py-2 font-medium text-right">武力</th>
-                  <th className="px-2 py-2 font-medium text-right">智力</th>
-                  <th className="px-2 py-2 font-medium text-right">满技</th>
-                  <th className="px-2 py-2 font-medium">潜力评级</th>
-                  <th className="px-2 py-2 font-medium">核心特质</th>
-                  <th className="py-2 pl-2 pr-4 font-medium text-right">编队</th>
+                  <th className="py-2.5 pl-4 pr-2 font-semibold">武将</th>
+                  <th className="px-2 py-2.5 font-semibold">印信</th>
+                  <th className="px-2 py-2.5 font-semibold text-right">武力</th>
+                  <th className="px-2 py-2.5 font-semibold text-right">智力</th>
+                  <th className="px-2 py-2.5 font-semibold text-right">满技</th>
+                  <th className="px-2 py-2.5 font-semibold">潜力评级</th>
+                  <th className="px-2 py-2.5 font-semibold">核心特质</th>
+                  <th className="py-2.5 pl-2 pr-4 font-semibold text-right">编队</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#2C241D]">
+              <tbody className="divide-y divide-[#2B231C]">
                 {filtered.map((g) => {
                   const isSel = selected?.id === g.id;
                   return (
                     <tr
                       key={g.id}
+                      tabIndex={0}
                       onClick={() => setSelected(g)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          setSelected(g);
+                        }
+                      }}
                       className={`cursor-pointer transition-colors ${
                         isSel
-                          ? "bg-[#3A2B1D]/75"
-                          : "hover:bg-[#27201A]"
+                          ? "bg-gradient-to-r from-[#3D2D1E]/90 to-[#292018]/60 shadow-[inset_3px_0_0_#B5382B]"
+                          : "hover:bg-surface-panel/90"
                       }`}
                     >
                       <td className="py-2 pl-4 pr-2">
@@ -487,10 +549,10 @@ export function GeneralsPage({
                             highlight={isSel}
                           />
                           <div>
-                            <div className="font-serif-cn text-sm font-bold text-[#F0E3C8]">
+                            <div className="font-serif-cn text-[14px] font-bold text-ink-primary">
                               {g.name}
                             </div>
-                            <div className="font-mono text-[10px] text-[#7D7262]">
+                            <div className="font-mono text-[10px] text-ink-muted">
                               {g.pinyin || `#${g.id}`}
                             </div>
                           </div>
@@ -499,13 +561,13 @@ export function GeneralsPage({
                       <td className="px-2 py-2">
                         <SealBadge tier={g.sealTier} size="xs" />
                       </td>
-                      <td className="px-2 py-2 text-right font-mono font-semibold text-[#F2796B]">
+                      <td className="px-2 py-2 text-right font-mono font-bold text-cinnabar-bright">
                         {g.baseForce}
                       </td>
-                      <td className="px-2 py-2 text-right font-mono font-semibold text-[#7CC0F5]">
+                      <td className="px-2 py-2 text-right font-mono font-bold text-military-bright">
                         {g.baseIntellect}
                       </td>
-                      <td className="px-2 py-2 text-right font-mono text-[#E8C982]">
+                      <td className="px-2 py-2 text-right font-mono font-medium text-gold-bright">
                         Lv.{g.potential.maxSkillLevel}
                       </td>
                       <td className="px-2 py-2">
@@ -516,11 +578,11 @@ export function GeneralsPage({
                         />
                       </td>
                       <td className="px-2 py-2">
-                        <div className="flex flex-wrap gap-1 max-w-[220px]">
+                        <div className="flex max-w-[220px] flex-wrap gap-1">
                           {g.potential.highlightBadges.slice(0, 2).map((b) => (
                             <span
                               key={b}
-                              className="rounded border border-[#3E3226] bg-[#1E1915] px-1.5 py-0.5 text-[10px] text-[#B8AC97]"
+                              className="rounded border border-border-subtle bg-surface-base px-1.5 py-0.5 text-[10px] text-ink-secondary"
                             >
                               {b}
                             </span>
@@ -534,8 +596,9 @@ export function GeneralsPage({
                             e.stopPropagation();
                             onQuickAddToSquad(g);
                           }}
+                          aria-label={`将${g.name}加入当前编队`}
                           title="加入当前编队"
-                          className="inline-flex items-center gap-1 rounded border border-[#4A3B2C] bg-[#26201B] px-2 py-1 text-[11px] text-[#E8C982] hover:border-[#C8A355] hover:bg-[#A63428]/35"
+                          className="inline-flex items-center justify-center rounded-md border border-border-default bg-surface-card p-1.5 text-gold-bright transition-colors hover:border-gold hover:bg-cinnabar/40"
                         >
                           <ShieldPlus className="h-3.5 w-3.5" />
                         </button>
@@ -546,18 +609,26 @@ export function GeneralsPage({
               </tbody>
             </table>
           ) : (
-            <div className="grid grid-cols-2 gap-2.5 p-4 xl:grid-cols-3">
+            <div className="grid grid-cols-2 gap-3 p-4 xl:grid-cols-3">
               {filtered.map((g) => {
                 const isSel = selected?.id === g.id;
                 return (
                   <div
                     key={g.id}
+                    role="button"
+                    tabIndex={0}
                     onClick={() => setSelected(g)}
-                    className={`cursor-pointer rounded-lg p-3 transition-all ${
-                      isSel ? "card-surface-active" : "card-surface hover:border-[#6B5832]"
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        setSelected(g);
+                      }
+                    }}
+                    className={`cursor-pointer rounded-xl p-3 ${
+                      isSel ? "card-surface-active" : "card-surface-interactive"
                     }`}
                   >
-                    <div className="flex items-start gap-2.5">
+                    <div className="flex items-start gap-3">
                       <GeneralAvatar
                         src={g.avatarUrl}
                         name={g.name}
@@ -566,17 +637,17 @@ export function GeneralsPage({
                       />
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center justify-between gap-1">
-                          <span className="truncate font-serif-cn text-sm font-bold text-[#F0E3C8]">
+                          <span className="truncate font-serif-cn text-[15px] font-bold text-ink-primary">
                             {g.name}
                           </span>
                           <SealBadge tier={g.sealTier} size="xs" />
                         </div>
-                        <div className="mt-1 flex items-center gap-2 font-mono text-xs">
-                          <span className="text-[#F2796B]">武{g.baseForce}</span>
-                          <span className="text-[#7CC0F5]">智{g.baseIntellect}</span>
-                          <span className="text-[#E8C982]">Lv.{g.potential.maxSkillLevel}</span>
+                        <div className="mt-1 flex items-center gap-2.5 font-mono text-xs">
+                          <span className="text-cinnabar-bright">武{g.baseForce}</span>
+                          <span className="text-military-bright">智{g.baseIntellect}</span>
+                          <span className="text-gold-bright">Lv.{g.potential.maxSkillLevel}</span>
                         </div>
-                        <div className="mt-1.5 flex items-center justify-between">
+                        <div className="mt-2 flex items-center justify-between">
                           <PotentialPill
                             tier={g.potential.tier}
                             score={g.potential.overallScore}
@@ -588,7 +659,8 @@ export function GeneralsPage({
                               e.stopPropagation();
                               onQuickAddToSquad(g);
                             }}
-                            className="rounded border border-[#4A3B2C] bg-[#1C1713] p-1 text-[#C8A355] hover:border-[#C8A355]"
+                            aria-label={`将${g.name}加入编队`}
+                            className="rounded-md border border-border-default bg-surface-base p-1 text-gold-bright hover:border-gold hover:bg-cinnabar/35"
                           >
                             <ShieldPlus className="h-3.5 w-3.5" />
                           </button>
@@ -604,7 +676,10 @@ export function GeneralsPage({
       </section>
 
       {/* Right Persistent General Detail Inspector */}
-      <aside className="relative w-[390px] shrink-0 overflow-y-auto border-l border-[#34291E] bg-[#1B1612]/95 p-4">
+      <aside
+        aria-label="武将详情检视器"
+        className="relative w-[410px] shrink-0 overflow-y-auto border-l border-border-subtle bg-[#191410]/94 p-4"
+      >
         {selected ? (
           <GeneralDetailContent
             general={selected}
@@ -612,27 +687,33 @@ export function GeneralsPage({
             onAddToSquad={onQuickAddToSquad}
           />
         ) : (
-          <div className="flex h-full items-center justify-center text-sm text-[#7D7262]">
-            请从左侧选择一位武将查阅详情
-          </div>
+          <EmptyState
+            title="请选择名将"
+            description="点击左侧任意武将即可查阅属性、潜质与 1–40 级习技长卷。"
+          />
         )}
 
-        {/* Desktop Overlay Drawer for Skill Reverse Lookup */}
+        {/* Desktop Skill Reverse Lookup Overlay */}
         {lookupSkill && (
-          <div className="absolute inset-0 z-20 flex flex-col bg-[#1A1511]/98 p-4">
-            <div className="flex items-center justify-between border-b border-[#3A2F24] pb-3">
+          <div
+            role="dialog"
+            aria-label={`「${lookupSkill}」习得名册`}
+            className="absolute inset-0 z-20 flex flex-col bg-[#18130F]/98 p-4 animate-fade-in"
+          >
+            <div className="flex items-center justify-between border-b border-border-subtle pb-3">
               <div>
-                <div className="font-serif-cn text-base font-bold text-[#E8C982]">
+                <h3 className="font-serif-cn text-base font-bold text-gold-bright">
                   「{lookupSkill}」习得名册
-                </div>
-                <div className="text-xs text-[#8E8372]">
-                  共 {lookupMasters.length} 位武将可习得（按习得等级升序）
-                </div>
+                </h3>
+                <p className="text-xs text-ink-secondary">
+                  共 {lookupMasters.length} 位武将可习得 · 点击直达档案
+                </p>
               </div>
               <button
                 type="button"
+                aria-label="关闭习得名册"
                 onClick={() => setLookupSkill(null)}
-                className="rounded border border-[#4A3B2C] bg-[#26201B] p-1.5 text-[#A89E8C] hover:text-[#E8C982]"
+                className="rounded-md border border-border-default bg-surface-card p-1.5 text-ink-secondary hover:border-gold hover:text-gold-bright"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -643,21 +724,21 @@ export function GeneralsPage({
                   key={`${m.generalId}-${m.learnLevel}`}
                   type="button"
                   onClick={() => handleJumpToGeneral(m.generalId)}
-                  className="flex w-full items-center gap-2.5 rounded border border-[#3A2F24] bg-[#241E19] p-2 text-left transition-colors hover:border-[#C8A355]"
+                  className="card-surface-interactive flex w-full items-center gap-2.5 rounded-lg p-2.5 text-left"
                 >
                   <GeneralAvatar src={m.avatarUrl} name={m.generalName} size="sm" />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5">
-                      <span className="font-serif-cn text-sm font-bold text-[#F0E3C8]">
+                      <span className="font-serif-cn text-sm font-bold text-ink-primary">
                         {m.generalName}
                       </span>
                       <SealBadge tier={m.sealTier} size="xs" />
                     </div>
-                    <div className="text-[11px] text-[#A89E8C]">
+                    <div className="font-mono text-[11px] text-ink-secondary">
                       武 {m.baseForce} · 智 {m.baseIntellect} · {m.potentialTier}
                     </div>
                   </div>
-                  <span className="rounded bg-[#3A2B1D] px-2 py-0.5 font-mono text-xs font-bold text-[#E8C982]">
+                  <span className="rounded-md bg-surface-active px-2 py-0.5 font-mono text-xs font-bold text-gold-bright">
                     Lv.{m.learnLevel}
                   </span>
                 </button>

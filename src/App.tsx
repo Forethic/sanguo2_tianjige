@@ -15,6 +15,36 @@ import { SkillsPage } from "./components/skills/SkillsPage";
 import { TacticsPage } from "./components/tactics/TacticsPage";
 import { ItemsPage } from "./components/items/ItemsPage";
 import { SquadsPage } from "./components/squads/SquadsPage";
+import {
+  CommandPalette,
+  type GlobalJumpTarget,
+} from "./components/common/CommandPalette";
+
+function LoadingSkeleton() {
+  return (
+    <div
+      aria-busy="true"
+      aria-label="天机阁典籍装载中"
+      className="flex h-screen w-screen overflow-hidden wood-surface paper-grain"
+    >
+      <div className="hidden w-[238px] shrink-0 border-r border-border-subtle bg-[#17120E] p-4 md:block">
+        <div className="h-10 w-40 animate-pulse rounded-md bg-surface-card" />
+        <div className="mt-6 space-y-2.5">
+          {Array.from({ length: 5 }).map((_, i) => (
+            <div key={i} className="h-12 animate-pulse rounded-lg bg-surface-card/70" />
+          ))}
+        </div>
+      </div>
+      <div className="flex flex-1 flex-col p-6 space-y-4">
+        <div className="h-10 w-64 animate-pulse rounded-lg bg-surface-card" />
+        <div className="grid flex-1 grid-cols-1 gap-4 lg:grid-cols-3">
+          <div className="animate-pulse rounded-xl bg-surface-card/70 lg:col-span-2" />
+          <div className="animate-pulse rounded-xl bg-surface-card/70" />
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export function App() {
   const [data, setData] = useState<EncyclopediaSnapshot | null>(null);
@@ -22,6 +52,14 @@ export function App() {
   const [activeSquadId, setActiveSquadId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<NavTab>("generals");
   const [toast, setToast] = useState<string | null>(null);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+
+  // Cross-module focus jump state
+  const [focusGeneralId, setFocusGeneralId] = useState<number | null>(null);
+  const [focusSkillName, setFocusSkillName] = useState<string | null>(null);
+  const [focusItemName, setFocusItemName] = useState<string | null>(null);
+  const [focusTroopName, setFocusTroopName] = useState<string | null>(null);
+  const [focusFormationName, setFocusFormationName] = useState<string | null>(null);
 
   const layout = usePlatformLayout(data?.platform ?? "desktop");
 
@@ -35,11 +73,32 @@ export function App() {
     });
   }, []);
 
+  // Global Ctrl+K / Cmd+K shortcut for Command Palette
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPaletteOpen((v) => !v);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
   const showToast = (msg: string) => {
     setToast(msg);
     window.setTimeout(() => {
       setToast((prev) => (prev === msg ? null : prev));
     }, 2400);
+  };
+
+  const handleGlobalNavigate = (target: GlobalJumpTarget) => {
+    setActiveTab(target.tab);
+    if (target.generalId != null) setFocusGeneralId(target.generalId);
+    if (target.skillName != null) setFocusSkillName(target.skillName);
+    if (target.itemName != null) setFocusItemName(target.itemName);
+    if (target.troopName != null) setFocusTroopName(target.troopName);
+    if (target.formationName != null) setFocusFormationName(target.formationName);
   };
 
   const handleSaveSquad = async (squad: Squad) => {
@@ -81,14 +140,20 @@ export function App() {
         name: "新编主力队",
         leaderId: general.id,
         members: [
-          { generalId: general.id, weaponId: null, horseId: null, bookId: null, roleNote: "" },
+          {
+            generalId: general.id,
+            weaponId: null,
+            horseId: null,
+            bookId: null,
+            roleNote: "",
+          },
         ],
         formationId: 1,
         notes: "",
         tags: ["自定义"],
       };
       await handleSaveSquad(created);
-      showToast(`已新建编队并加入「${general.name}」`);
+      showToast(`已新建编队并征召「${general.name}」`);
       return;
     }
 
@@ -105,23 +170,20 @@ export function App() {
       ...target.squad,
       members: [
         ...target.squad.members,
-        { generalId: general.id, weaponId: null, horseId: null, bookId: null, roleNote: "" },
+        {
+          generalId: general.id,
+          weaponId: null,
+          horseId: null,
+          bookId: null,
+          roleNote: "",
+        },
       ],
     });
-    showToast(`已将「${general.name}」加入「${target.squad.name}」`);
+    showToast(`已将「${general.name}」征召入「${target.squad.name}」`);
   };
 
   if (!data) {
-    return (
-      <div className="flex h-screen w-screen flex-col items-center justify-center gap-3 wood-surface text-[#E8C982]">
-        <div className="flex h-14 w-14 items-center justify-center rounded-lg border-2 border-[#C8A355] bg-[#A63428] font-serif-cn text-3xl font-bold text-[#F5E6C8]">
-          天
-        </div>
-        <div className="font-serif-cn text-lg tracking-widest">
-          群英策·天机阁 典籍装载中...
-        </div>
-      </div>
-    );
+    return <LoadingSkeleton />;
   }
 
   const pageContent = (
@@ -131,6 +193,7 @@ export function App() {
           allGenerals={data.generals}
           isMobile={layout.isMobile}
           isSimulatedFrame={layout.isSimulatedMobileFrame}
+          focusGeneralId={focusGeneralId}
           onQuickAddToSquad={handleQuickAddToSquad}
         />
       )}
@@ -139,6 +202,11 @@ export function App() {
           skills={data.skills}
           isMobile={layout.isMobile}
           isSimulatedFrame={layout.isSimulatedMobileFrame}
+          focusSkillName={focusSkillName}
+          onJumpToGeneral={(generalId) => {
+            setFocusGeneralId(generalId);
+            setActiveTab("generals");
+          }}
         />
       )}
       {activeTab === "tactics" && (
@@ -146,10 +214,16 @@ export function App() {
           troops={data.troops}
           formations={data.formations}
           isMobile={layout.isMobile}
+          focusTroopName={focusTroopName}
+          focusFormationName={focusFormationName}
         />
       )}
       {activeTab === "items" && (
-        <ItemsPage items={data.items} isMobile={layout.isMobile} />
+        <ItemsPage
+          items={data.items}
+          isMobile={layout.isMobile}
+          focusItemName={focusItemName}
+        />
       )}
       {activeTab === "squads" && (
         <SquadsPage
@@ -178,6 +252,7 @@ export function App() {
           squadCount={squads.length}
           isSimulatedFrame={layout.isSimulatedMobileFrame}
           onOverrideChange={layout.setOverride}
+          onOpenCommandPalette={() => setPaletteOpen(true)}
         >
           {pageContent}
         </MobileShell>
@@ -193,14 +268,31 @@ export function App() {
           }}
           platformOverride={layout.override}
           onOverrideChange={layout.setOverride}
+          onOpenCommandPalette={() => setPaletteOpen(true)}
         >
           {pageContent}
         </DesktopShell>
       )}
 
-      {/* Lightweight Toast Notification */}
+      {/* Global Ctrl+K Command Palette */}
+      <CommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        generals={data.generals}
+        skills={data.skills}
+        items={data.items}
+        troops={data.troops}
+        formations={data.formations}
+        onNavigate={handleGlobalNavigate}
+      />
+
+      {/* Toast Feedback */}
       {toast && (
-        <div className="pointer-events-none fixed left-1/2 top-14 z-[60] -translate-x-1/2 rounded-md border border-[#C8A355]/70 bg-[#2A2119]/95 px-4 py-2 text-xs font-semibold text-[#F0E3C8] shadow-xl">
+        <div
+          role="status"
+          aria-live="polite"
+          className="pointer-events-none fixed left-1/2 top-15 z-[60] -translate-x-1/2 rounded-lg border border-gold/75 bg-[#2A2017]/96 px-4 py-2 text-xs font-semibold text-ink-primary shadow-[0_8px_28px_rgba(0,0,0,0.6)] animate-pop"
+        >
           {toast}
         </div>
       )}

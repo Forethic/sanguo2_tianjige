@@ -1,15 +1,17 @@
 import { useEffect, useMemo, useState } from "react";
-import { Search, Sword, ScrollText, Users, X } from "lucide-react";
+import { Search, Sword, ScrollText, Users, X, ArrowUpRight } from "lucide-react";
 import type { SkillInfo, SkillMaster } from "../../types/encyclopedia";
 import { tianjigeApi } from "../../services/api";
 import { GeneralAvatar } from "../common/GeneralAvatar";
 import { SealBadge } from "../common/SealBadge";
 import { BottomSheet } from "../common/BottomSheet";
+import { EmptyState } from "../common/EmptyState";
 
 interface SkillsPageProps {
   skills: SkillInfo[];
   isMobile: boolean;
   isSimulatedFrame: boolean;
+  focusSkillName?: string | null;
   onJumpToGeneral?: (generalId: number) => void;
 }
 
@@ -17,6 +19,8 @@ export function SkillsPage({
   skills,
   isMobile,
   isSimulatedFrame,
+  focusSkillName,
+  onJumpToGeneral,
 }: SkillsPageProps) {
   const [category, setCategory] = useState<"all" | "general" | "military">("general");
   const [search, setSearch] = useState("");
@@ -25,6 +29,18 @@ export function SkillsPage({
   const [selected, setSelected] = useState<SkillInfo | null>(null);
   const [masters, setMasters] = useState<SkillMaster[]>([]);
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
+
+  useEffect(() => {
+    if (!focusSkillName) return;
+    const hit = skills.find((s) => s.name === focusSkillName);
+    if (hit) {
+      setCategory(hit.category);
+      setSelectedTag("全部");
+      setSearch("");
+      setSelected(hit);
+      if (isMobile) setMobileSheetOpen(true);
+    }
+  }, [focusSkillName, skills, isMobile]);
 
   const availableTags = useMemo(() => {
     const set = new Set<string>();
@@ -86,74 +102,84 @@ export function SkillsPage({
   const renderSkillDetailBody = (skill: SkillInfo) => {
     const isGeneral = skill.category === "general";
     return (
-      <div className="space-y-4">
-        <div className="card-surface rounded-lg p-4 space-y-2.5">
+      <div className="space-y-4 animate-fade-in">
+        <div className="card-surface ornate-frame rounded-xl p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <span
-                className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs font-semibold ${
+                className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-semibold ${
                   isGeneral
-                    ? "bg-[#A63428]/30 text-[#F59B8F] border border-[#A63428]/60"
-                    : "bg-[#2E6B9E]/30 text-[#8EC5F0] border border-[#2E6B9E]/60"
+                    ? "border-cinnabar/60 bg-cinnabar/28 text-cinnabar-bright"
+                    : "border-military/60 bg-military/28 text-military-bright"
                 }`}
               >
-                {isGeneral ? <Sword className="h-3.5 w-3.5" /> : <ScrollText className="h-3.5 w-3.5" />}
+                {isGeneral ? (
+                  <Sword className="h-3.5 w-3.5" aria-hidden="true" />
+                ) : (
+                  <ScrollText className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
                 {isGeneral ? "武将技" : "军师技"}
               </span>
-              <h2 className="font-serif-cn text-xl font-bold text-[#F0E3C8]">
+              <h2 className="font-serif-cn text-xl font-bold tracking-wide text-ink-primary">
                 {skill.name}
               </h2>
             </div>
-            <span className="font-mono text-xs text-[#8E8372]">{skill.code}</span>
+            <span className="font-mono text-xs text-ink-muted">{skill.code}</span>
           </div>
 
-          <div className="rounded border border-[#C8A355]/35 bg-[#1B1612] px-3 py-2 text-xs font-semibold text-[#E8C982]">
+          <div className="rounded-lg border border-gold/40 bg-surface-base px-3.5 py-2.5 text-xs font-semibold text-gold-bright">
             {skill.damageDetail}
           </div>
 
-          <p className="text-sm leading-relaxed text-[#D8CCB4]">
+          <p className="text-sm leading-relaxed text-ink-primary/95">
             {skill.description}
           </p>
 
           <div className="grid grid-cols-3 gap-2 pt-1 text-center">
             {isGeneral ? (
               <>
-                <div className="rounded border border-[#3A2F24] bg-[#191410] p-2">
-                  <div className="text-[10px] text-[#8E8372]">技力消耗</div>
-                  <div className="font-mono text-sm font-bold text-[#E8C982]">
+                <div className="rounded-lg border border-border-subtle bg-surface-base p-2.5">
+                  <div className="text-[10px] text-ink-muted">技力消耗</div>
+                  <div className="mt-0.5 font-mono text-sm font-bold text-gold-bright">
                     {skill.mpCost} MP
                   </div>
                 </div>
-                <div className="rounded border border-[#3A2F24] bg-[#191410] p-2">
-                  <div className="text-[10px] text-[#8E8372]">基础威力</div>
-                  <div className="font-mono text-sm font-bold text-[#F2796B]">
+                <div className="rounded-lg border border-border-subtle bg-surface-base p-2.5">
+                  <div className="text-[10px] text-ink-muted">基础威力</div>
+                  <div className="mt-0.5 font-mono text-sm font-bold text-cinnabar-bright">
                     {skill.power}
                   </div>
                 </div>
-                <div className="rounded border border-[#3A2F24] bg-[#191410] p-2">
-                  <div className="text-[10px] text-[#8E8372]">对将杀伤</div>
-                  <div className="font-mono text-sm font-bold text-[#7CC0F5]">
+                <div className="rounded-lg border border-border-subtle bg-surface-base p-2.5">
+                  <div className="text-[10px] text-ink-muted">对将杀伤</div>
+                  <div className="mt-0.5 font-mono text-sm font-bold text-military-bright">
                     {skill.attack || "范围"}
                   </div>
                 </div>
               </>
             ) : (
               <>
-                <div className="rounded border border-[#3A2F24] bg-[#191410] p-2">
-                  <div className="text-[10px] text-[#8E8372]">军师阶位</div>
-                  <div className="font-mono text-sm font-bold text-[#8EC5F0]">
-                    {skill.wiseLevel === 1 ? "初级" : skill.wiseLevel === 2 ? "中级" : skill.wiseLevel === 3 ? "高级" : "专属奇策"}
+                <div className="rounded-lg border border-border-subtle bg-surface-base p-2.5">
+                  <div className="text-[10px] text-ink-muted">军师阶位</div>
+                  <div className="mt-0.5 font-mono text-sm font-bold text-military-bright">
+                    {skill.wiseLevel === 1
+                      ? "初级"
+                      : skill.wiseLevel === 2
+                        ? "中级"
+                        : skill.wiseLevel === 3
+                          ? "高级"
+                          : "专属奇策"}
                   </div>
                 </div>
-                <div className="rounded border border-[#3A2F24] bg-[#191410] p-2">
-                  <div className="text-[10px] text-[#8E8372]">熟练系数</div>
-                  <div className="font-mono text-sm font-bold text-[#E8C982]">
+                <div className="rounded-lg border border-border-subtle bg-surface-base p-2.5">
+                  <div className="text-[10px] text-ink-muted">熟练系数</div>
+                  <div className="mt-0.5 font-mono text-sm font-bold text-gold-bright">
                     {skill.proficiencyLevel}
                   </div>
                 </div>
-                <div className="rounded border border-[#3A2F24] bg-[#191410] p-2">
-                  <div className="text-[10px] text-[#8E8372]">习得武将</div>
-                  <div className="font-mono text-sm font-bold text-[#3CB371]">
+                <div className="rounded-lg border border-border-subtle bg-surface-base p-2.5">
+                  <div className="text-[10px] text-ink-muted">习得人数</div>
+                  <div className="mt-0.5 font-mono text-sm font-bold text-jade-bright">
                     {masters.length} 人
                   </div>
                 </div>
@@ -165,7 +191,7 @@ export function SkillsPage({
             {skill.effectTags.map((t) => (
               <span
                 key={t}
-                className="rounded border border-[#4A3B2C] bg-[#241E19] px-2 py-0.5 text-[11px] text-[#C8A355]"
+                className="rounded border border-border-default bg-surface-panel px-2 py-0.5 text-[11px] font-medium text-gold-bright"
               >
                 {t}
               </span>
@@ -174,42 +200,50 @@ export function SkillsPage({
         </div>
 
         {/* Masters Roster */}
-        <div className="card-surface rounded-lg p-3.5 space-y-2.5">
+        <div className="card-surface rounded-xl p-4 space-y-3">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-1.5 font-serif-cn text-sm font-bold text-[#E8C982]">
-              <Users className="h-4 w-4 text-[#C8A355]" />
+            <div className="flex items-center gap-1.5 font-serif-cn text-sm font-bold text-gold-bright">
+              <Users className="h-4 w-4 text-gold" aria-hidden="true" />
               <span>习得武将名册 ({masters.length})</span>
             </div>
-            <span className="text-[11px] text-[#8E8372]">按解锁等级排序</span>
+            <span className="text-[11px] text-ink-muted">点击武将可直达档案</span>
           </div>
 
           {masters.length === 0 ? (
-            <div className="py-6 text-center text-xs text-[#7D7262]">
+            <div className="py-6 text-center text-xs text-ink-muted">
               暂无武将默认习得此技
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {masters.map((m) => (
-                <div
+                <button
                   key={`${m.generalId}-${m.learnLevel}`}
-                  className="flex items-center gap-2.5 rounded border border-[#3A2F24] bg-[#1B1612] p-2"
+                  type="button"
+                  onClick={() => {
+                    setMobileSheetOpen(false);
+                    onJumpToGeneral?.(m.generalId);
+                  }}
+                  className="group flex items-center gap-2.5 rounded-lg border border-border-subtle bg-surface-base p-2 text-left transition-colors hover:border-gold hover:bg-surface-active"
                 >
                   <GeneralAvatar src={m.avatarUrl} name={m.generalName} size="sm" />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5">
-                      <span className="truncate font-serif-cn text-sm font-bold text-[#F0E3C8]">
+                      <span className="truncate font-serif-cn text-sm font-bold text-ink-primary">
                         {m.generalName}
                       </span>
                       <SealBadge tier={m.sealTier} size="xs" />
                     </div>
-                    <div className="font-mono text-[11px] text-[#A89E8C]">
+                    <div className="font-mono text-[11px] text-ink-secondary">
                       武{m.baseForce} · 智{m.baseIntellect}
                     </div>
                   </div>
-                  <span className="shrink-0 rounded bg-[#3A2B1D] px-2 py-0.5 font-mono text-xs font-bold text-[#E8C982]">
-                    Lv.{m.learnLevel}
-                  </span>
-                </div>
+                  <div className="flex shrink-0 items-center gap-1">
+                    <span className="rounded bg-surface-active px-2 py-0.5 font-mono text-xs font-bold text-gold-bright">
+                      Lv.{m.learnLevel}
+                    </span>
+                    <ArrowUpRight className="h-3.5 w-3.5 text-ink-muted opacity-0 transition-opacity group-hover:opacity-100" />
+                  </div>
+                </button>
               ))}
             </div>
           )}
@@ -223,15 +257,14 @@ export function SkillsPage({
   // =========================================================================
   if (isMobile) {
     return (
-      <div className="flex flex-col pb-4">
-        <div className="sticky top-0 z-20 space-y-2 border-b border-[#34291E] bg-[#1D1814]/95 px-3 py-2.5 backdrop-blur-md">
-          {/* Segmented Switcher */}
-          <div className="grid grid-cols-3 rounded-lg border border-[#3E3226] bg-[#15110E] p-1 text-xs font-semibold">
+      <div className="flex flex-col pb-5">
+        <div className="sticky top-0 z-20 space-y-2 border-b border-border-subtle bg-[#1B1612]/94 px-3 py-2.5 backdrop-blur-md">
+          <div className="grid grid-cols-3 rounded-lg border border-border-subtle bg-surface-base p-1 text-xs font-semibold">
             <button
               type="button"
               onClick={() => { setCategory("general"); setSelectedTag("全部"); }}
               className={`rounded-md py-1.5 transition-colors ${
-                category === "general" ? "bg-[#A63428] text-[#F5E6C8]" : "text-[#9A8F7D]"
+                category === "general" ? "bg-cinnabar text-[#FAF0DC]" : "text-ink-secondary"
               }`}
             >
               武将技 ({generalCount})
@@ -240,7 +273,7 @@ export function SkillsPage({
               type="button"
               onClick={() => { setCategory("military"); setSelectedTag("全部"); }}
               className={`rounded-md py-1.5 transition-colors ${
-                category === "military" ? "bg-[#2E6B9E] text-[#E6F2FA]" : "text-[#9A8F7D]"
+                category === "military" ? "bg-military text-[#EBF6FF]" : "text-ink-secondary"
               }`}
             >
               军师技 ({militaryCount})
@@ -249,7 +282,7 @@ export function SkillsPage({
               type="button"
               onClick={() => { setCategory("all"); setSelectedTag("全部"); }}
               className={`rounded-md py-1.5 transition-colors ${
-                category === "all" ? "bg-[#3A2B1D] text-[#E8C982]" : "text-[#9A8F7D]"
+                category === "all" ? "bg-surface-active text-gold-bright" : "text-ink-secondary"
               }`}
             >
               全部 ({skills.length})
@@ -257,19 +290,24 @@ export function SkillsPage({
           </div>
 
           <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8E8372]" />
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted"
+            />
             <input
-              type="text"
+              type="search"
+              aria-label="搜索技能名称或效果"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="搜技能名、效果说明（如伏兵、回血、封武将技）..."
-              className="h-9 w-full rounded-lg border border-[#4A3B2C] bg-[#15110E] pl-9 pr-8 text-xs text-[#E6DAC0] placeholder-[#706657] focus:border-[#C8A355] focus:outline-none"
+              placeholder="搜技能名、效果说明（伏兵、回血、封武将技）..."
+              className="h-9 w-full rounded-lg border border-border-default bg-surface-base pl-9 pr-8 text-xs text-ink-primary placeholder-ink-muted focus:border-gold focus:outline-none"
             />
             {search && (
               <button
                 type="button"
+                aria-label="清空搜索"
                 onClick={() => setSearch("")}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#8E8372]"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-muted"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -282,10 +320,10 @@ export function SkillsPage({
                 key={t}
                 type="button"
                 onClick={() => setSelectedTag(t)}
-                className={`shrink-0 rounded-full border px-2.5 py-1 text-[11px] ${
+                className={`shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-medium ${
                   selectedTag === t
-                    ? "border-[#C8A355] bg-[#3A2B1D] text-[#E8C982]"
-                    : "border-[#3E3226] bg-[#241E19] text-[#A89E8C]"
+                    ? "border-gold bg-surface-active text-gold-bright"
+                    : "border-border-subtle bg-surface-panel text-ink-secondary"
                 }`}
               >
                 {t}
@@ -294,7 +332,7 @@ export function SkillsPage({
           </div>
         </div>
 
-        <div className="space-y-2 px-3 pt-2.5">
+        <div className="space-y-2.5 px-3 pt-3">
           {filtered.map((s) => {
             const isGen = s.category === "general";
             return (
@@ -305,50 +343,62 @@ export function SkillsPage({
                   setSelected(s);
                   setMobileSheetOpen(true);
                 }}
-                className="card-surface w-full rounded-lg p-3 text-left active:scale-[0.99] active:border-[#C8A355]"
+                className="card-surface-interactive w-full rounded-xl p-3 text-left active:scale-[0.99]"
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
                     <span
                       className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold ${
                         isGen
-                          ? "bg-[#A63428]/30 text-[#F59B8F]"
-                          : "bg-[#2E6B9E]/30 text-[#8EC5F0]"
+                          ? "bg-cinnabar/28 text-cinnabar-bright"
+                          : "bg-military/28 text-military-bright"
                       }`}
                     >
-                      {isGen ? "武" : "军"}
+                      {isGen ? "武将" : "军师"}
                     </span>
-                    <span className="truncate font-serif-cn text-base font-bold text-[#F0E3C8]">
+                    <span className="truncate font-serif-cn text-base font-bold text-ink-primary">
                       {s.name}
                     </span>
                   </div>
                   <div className="flex shrink-0 items-center gap-1.5 text-[11px]">
                     {isGen && (
-                      <span className="rounded bg-[#191410] px-1.5 py-0.5 font-mono text-[#E8C982]">
+                      <span className="rounded bg-surface-base px-1.5 py-0.5 font-mono font-semibold text-gold-bright">
                         MP {s.mpCost}
                       </span>
                     )}
-                    <span className="rounded bg-[#2B241E] px-1.5 py-0.5 text-[#A89E8C]">
+                    <span className="rounded bg-surface-elevated px-1.5 py-0.5 text-ink-secondary">
                       {s.masterCount}将
                     </span>
                   </div>
                 </div>
-                <div className="mt-1 text-[11px] font-medium text-[#C8A355]">
+                <div className="mt-1.5 text-[11px] font-semibold text-gold">
                   {s.damageDetail}
                 </div>
-                <p className="mt-1 line-clamp-2 text-xs text-[#A89E8C]">
+                <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-ink-secondary">
                   {s.description}
                 </p>
               </button>
             );
           })}
+          {filtered.length === 0 && (
+            <EmptyState
+              title="未查得匹配技谋"
+              description="请尝试清除搜索词或切换技能分类。"
+              actionLabel="重置筛选"
+              onAction={() => { setSearch(""); setSelectedTag("全部"); }}
+            />
+          )}
         </div>
 
         <BottomSheet
           open={mobileSheetOpen && selected != null}
           onClose={() => setMobileSheetOpen(false)}
           title={selected?.name ?? "技能详情"}
-          subtitle={selected?.category === "general" ? "武将技典籍 · 习得反查" : "军师技典籍 · 习得反查"}
+          subtitle={
+            selected?.category === "general"
+              ? "武将技典籍 · 习得反查"
+              : "军师技典籍 · 习得反查"
+          }
           contained={isSimulatedFrame}
         >
           {selected && renderSkillDetailBody(selected)}
@@ -358,20 +408,21 @@ export function SkillsPage({
   }
 
   // =========================================================================
-  // DESKTOP PRESENTATION (2-Pane Encyclopedia & Live Mastery Lookup)
+  // DESKTOP PRESENTATION
   // =========================================================================
   return (
     <div className="flex h-full w-full overflow-hidden">
-      {/* Left Skill List & Filters */}
       <section className="flex min-w-0 flex-1 flex-col overflow-hidden">
-        <div className="space-y-2.5 border-b border-[#34291E] bg-[#201A15] px-4 py-3">
+        <div className="space-y-2.5 border-b border-border-subtle bg-[#1E1914]/90 px-4 py-3">
           <div className="flex flex-wrap items-center gap-2.5">
-            <div className="inline-flex rounded border border-[#3E3226] bg-[#16120F] p-0.5 text-xs font-semibold">
+            <div className="inline-flex rounded-md border border-border-subtle bg-surface-base p-0.5 text-xs font-semibold">
               <button
                 type="button"
                 onClick={() => { setCategory("general"); setSelectedTag("全部"); }}
-                className={`rounded px-3 py-1.5 ${
-                  category === "general" ? "bg-[#A63428] text-[#F5E6C8]" : "text-[#9A8F7D] hover:text-[#E6DAC0]"
+                className={`rounded px-3 py-1.5 transition-colors ${
+                  category === "general"
+                    ? "bg-cinnabar text-[#FAF0DC]"
+                    : "text-ink-secondary hover:text-ink-primary"
                 }`}
               >
                 武将技 ({generalCount})
@@ -379,8 +430,10 @@ export function SkillsPage({
               <button
                 type="button"
                 onClick={() => { setCategory("military"); setSelectedTag("全部"); }}
-                className={`rounded px-3 py-1.5 ${
-                  category === "military" ? "bg-[#2E6B9E] text-[#E6F2FA]" : "text-[#9A8F7D] hover:text-[#E6DAC0]"
+                className={`rounded px-3 py-1.5 transition-colors ${
+                  category === "military"
+                    ? "bg-military text-[#EBF6FF]"
+                    : "text-ink-secondary hover:text-ink-primary"
                 }`}
               >
                 军师技 ({militaryCount})
@@ -388,8 +441,10 @@ export function SkillsPage({
               <button
                 type="button"
                 onClick={() => { setCategory("all"); setSelectedTag("全部"); }}
-                className={`rounded px-3 py-1.5 ${
-                  category === "all" ? "bg-[#3A2B1D] text-[#E8C982]" : "text-[#9A8F7D] hover:text-[#E6DAC0]"
+                className={`rounded px-3 py-1.5 transition-colors ${
+                  category === "all"
+                    ? "bg-surface-active text-gold-bright"
+                    : "text-ink-secondary hover:text-ink-primary"
                 }`}
               >
                 全部 ({skills.length})
@@ -397,19 +452,24 @@ export function SkillsPage({
             </div>
 
             <div className="relative min-w-[220px] flex-1">
-              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#8E8372]" />
+              <Search
+                aria-hidden="true"
+                className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted"
+              />
               <input
-                type="text"
+                type="search"
+                aria-label="检索技能"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="检索技能名称、效果说明或数值..."
-                className="w-full rounded border border-[#4A3B2C] bg-[#16120F] py-1.5 pl-8 pr-7 text-xs text-[#E6DAC0] placeholder-[#6E6456] focus:border-[#C8A355] focus:outline-none"
+                className="w-full rounded-md border border-border-default bg-surface-base py-1.5 pl-8.5 pr-7 text-xs text-ink-primary placeholder-ink-muted focus:border-gold focus:outline-none"
               />
               {search && (
                 <button
                   type="button"
+                  aria-label="清空"
                   onClick={() => setSearch("")}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-[#8E8372]"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-ink-muted hover:text-gold-bright"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -417,9 +477,10 @@ export function SkillsPage({
             </div>
 
             <select
+              aria-label="技能排序"
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as any)}
-              className="rounded border border-[#4A3B2C] bg-[#16120F] px-2.5 py-1.5 text-xs text-[#E6DAC0] focus:outline-none"
+              className="rounded-md border border-border-default bg-surface-base px-2.5 py-1.5 text-xs text-ink-primary focus:border-gold focus:outline-none"
             >
               <option value="id">按编号排序</option>
               <option value="mp">按消耗/阶位降序</option>
@@ -433,10 +494,10 @@ export function SkillsPage({
                 key={t}
                 type="button"
                 onClick={() => setSelectedTag(t)}
-                className={`rounded border px-2 py-0.5 text-[11px] transition-colors ${
+                className={`rounded-md border px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
                   selectedTag === t
-                    ? "border-[#C8A355] bg-[#3A2B1D] text-[#E8C982]"
-                    : "border-[#3A2F24] bg-[#1B1612] text-[#9A8F7D] hover:border-[#6B5832]"
+                    ? "border-gold bg-surface-active text-gold-bright"
+                    : "border-border-subtle bg-surface-panel text-ink-secondary hover:border-gold-dim hover:text-ink-primary"
                 }`}
               >
                 {t}
@@ -445,69 +506,89 @@ export function SkillsPage({
           </div>
         </div>
 
-        {/* Desktop Skill Table */}
         <div className="min-h-0 flex-1 overflow-y-auto">
-          <table className="w-full border-collapse text-left text-xs">
-            <thead className="sticky top-0 z-10 border-b border-[#3E3226] bg-[#1A1511] text-[11px] text-[#8E8372]">
-              <tr>
-                <th className="py-2 pl-4 pr-2 font-medium">名称</th>
-                <th className="px-2 py-2 font-medium">分类</th>
-                <th className="px-2 py-2 font-medium">数值 / 消耗</th>
-                <th className="px-2 py-2 font-medium">效果摘要</th>
-                <th className="py-2 pl-2 pr-4 font-medium text-right">习得武将</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#2C241D]">
-              {filtered.map((s) => {
-                const isSel = selected?.id === s.id;
-                const isGen = s.category === "general";
-                return (
-                  <tr
-                    key={s.id}
-                    onClick={() => setSelected(s)}
-                    className={`cursor-pointer transition-colors ${
-                      isSel ? "bg-[#3A2B1D]/75" : "hover:bg-[#27201A]"
-                    }`}
-                  >
-                    <td className="py-2.5 pl-4 pr-2 font-serif-cn text-sm font-bold text-[#F0E3C8] whitespace-nowrap">
-                      {s.name}
-                    </td>
-                    <td className="px-2 py-2.5 whitespace-nowrap">
-                      <span
-                        className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
-                          isGen
-                            ? "bg-[#A63428]/25 text-[#F59B8F]"
-                            : "bg-[#2E6B9E]/25 text-[#8EC5F0]"
-                        }`}
-                      >
-                        {isGen ? "武将技" : "军师技"}
-                      </span>
-                    </td>
-                    <td className="px-2 py-2.5 font-mono text-[11px] text-[#E8C982] whitespace-nowrap">
-                      {isGen ? `MP ${s.mpCost}` : `熟练 ${s.proficiencyLevel}`}
-                    </td>
-                    <td className="px-2 py-2.5 text-[#A89E8C] max-w-[360px] truncate">
-                      {s.description}
-                    </td>
-                    <td className="py-2.5 pl-2 pr-4 text-right font-mono text-[#C8A355] whitespace-nowrap">
-                      {s.masterCount} 人
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          {filtered.length === 0 ? (
+            <EmptyState
+              title="未查得匹配技谋"
+              description="当前搜索或标签下无对应技能，请重置条件。"
+              actionLabel="重置筛选"
+              onAction={() => { setSearch(""); setSelectedTag("全部"); }}
+            />
+          ) : (
+            <table className="w-full border-collapse text-left text-xs">
+              <thead className="sticky top-0 z-10 border-b border-border-default bg-[#191410]/96 text-[11px] text-ink-muted backdrop-blur-sm">
+                <tr>
+                  <th className="py-2.5 pl-4 pr-2 font-semibold">名称</th>
+                  <th className="px-2 py-2.5 font-semibold">分类</th>
+                  <th className="px-2 py-2.5 font-semibold">数值 / 消耗</th>
+                  <th className="px-2 py-2.5 font-semibold">效果摘要</th>
+                  <th className="py-2.5 pl-2 pr-4 font-semibold text-right">习得武将</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#2B231C]">
+                {filtered.map((s) => {
+                  const isSel = selected?.id === s.id;
+                  const isGen = s.category === "general";
+                  return (
+                    <tr
+                      key={s.id}
+                      tabIndex={0}
+                      onClick={() => setSelected(s)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          setSelected(s);
+                        }
+                      }}
+                      className={`cursor-pointer transition-colors ${
+                        isSel
+                          ? "bg-gradient-to-r from-[#3D2D1E]/90 to-[#292018]/60 shadow-[inset_3px_0_0_#C8A355]"
+                          : "hover:bg-surface-panel/90"
+                      }`}
+                    >
+                      <td className="py-2.5 pl-4 pr-2 font-serif-cn text-[14px] font-bold text-ink-primary whitespace-nowrap">
+                        {s.name}
+                      </td>
+                      <td className="px-2 py-2.5 whitespace-nowrap">
+                        <span
+                          className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                            isGen
+                              ? "bg-cinnabar/28 text-cinnabar-bright"
+                              : "bg-military/28 text-military-bright"
+                          }`}
+                        >
+                          {isGen ? "武将技" : "军师技"}
+                        </span>
+                      </td>
+                      <td className="px-2 py-2.5 font-mono text-[11px] font-semibold text-gold-bright whitespace-nowrap">
+                        {isGen ? `MP ${s.mpCost}` : `熟练 ${s.proficiencyLevel}`}
+                      </td>
+                      <td className="max-w-[380px] truncate px-2 py-2.5 text-ink-secondary">
+                        {s.description}
+                      </td>
+                      <td className="py-2.5 pl-2 pr-4 text-right font-mono font-semibold text-gold-bright whitespace-nowrap">
+                        {s.masterCount} 人
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
         </div>
       </section>
 
-      {/* Right Skill Detail & Mastery Panel */}
-      <aside className="w-[460px] shrink-0 overflow-y-auto border-l border-[#34291E] bg-[#1B1612]/95 p-4">
+      <aside
+        aria-label="技能详情与习得武将"
+        className="w-[470px] shrink-0 overflow-y-auto border-l border-border-subtle bg-[#191410]/94 p-4"
+      >
         {selected ? (
           renderSkillDetailBody(selected)
         ) : (
-          <div className="flex h-full items-center justify-center text-sm text-[#7D7262]">
-            选择技能查阅典籍详情与习得武将
-          </div>
+          <EmptyState
+            title="选择技能"
+            description="点击左侧任意武将技或军师技即可查阅完整数值与习得名册。"
+          />
         )}
       </aside>
     </div>

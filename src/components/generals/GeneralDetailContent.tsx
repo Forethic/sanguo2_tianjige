@@ -30,19 +30,19 @@ export function GeneralDetailContent({
   );
 
   return (
-    <div className="space-y-4">
-      {/* Top Identity Card */}
-      <div className="card-surface rounded-lg p-3.5">
-        <div className="flex gap-3.5">
+    <div className="space-y-4 animate-fade-in">
+      {/* Hero Identity Card with Bronze Corner Ornaments */}
+      <div className="card-surface ornate-frame rounded-xl p-4">
+        <div className="flex gap-4">
           <GeneralAvatar
             src={general.avatarUrl}
             name={general.name}
             size="xl"
             highlight
           />
-          <div className="min-w-0 flex-1 space-y-1.5">
+          <div className="min-w-0 flex-1 space-y-2">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="font-serif-cn text-xl font-bold text-[#F0DEC0]">
+              <h2 className="font-serif-cn text-2xl font-bold tracking-wider text-ink-primary">
                 {general.name}
               </h2>
               <SealBadge tier={general.sealTier} size="md" />
@@ -53,22 +53,22 @@ export function GeneralDetailContent({
               />
             </div>
 
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#A89E8C]">
-              <span>编号 #{general.id}</span>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-secondary">
+              <span className="font-mono text-ink-muted">#{String(general.id).padStart(3, "0")}</span>
               {general.pinyin && (
                 <span>
-                  拼音 <code className="text-[#C8A355]">{general.pinyin}</code>
+                  拼音 <code className="font-mono font-semibold text-gold-bright">{general.pinyin}</code>
                 </span>
               )}
-              <span>初始忠诚 {general.loyal}</span>
-              <span>技能封顶 Lv.{general.potential.maxSkillLevel}</span>
+              <span>初始忠诚 <strong className="font-mono text-ink-primary">{general.loyal}</strong></span>
+              <span>技能上限 <strong className="font-mono text-gold-bright">Lv.{general.potential.maxSkillLevel}</strong></span>
             </div>
 
-            <div className="flex flex-wrap gap-1 pt-0.5">
+            <div className="flex flex-wrap gap-1.5 pt-0.5">
               {general.potential.highlightBadges.map((badge) => (
                 <span
                   key={badge}
-                  className="rounded border border-[#C8A355]/40 bg-[#C8A355]/12 px-1.5 py-0.5 text-[10px] text-[#E8C982]"
+                  className="rounded border border-gold/45 bg-gold/12 px-2 py-0.5 text-[11px] font-medium text-gold-bright"
                 >
                   {badge}
                 </span>
@@ -78,45 +78,43 @@ export function GeneralDetailContent({
         </div>
 
         {/* Stat Bars */}
-        <div className="mt-3.5 grid grid-cols-2 gap-x-4 gap-y-2.5 border-t border-[#3A2F24] pt-3">
-          <StatBar label="基础武力" value={general.baseForce} max={100} color="#D04E40" />
-          <StatBar label="基础智力" value={general.baseIntellect} max={100} color="#4A90E2" />
-          <StatBar label="初始体力" value={general.baseHp} max={120} color="#3CB371" />
-          <StatBar label="初始技力" value={general.baseMp} max={80} color="#C8A355" />
+        <div className="mt-4 grid grid-cols-2 gap-x-5 gap-y-3 border-t border-border-subtle pt-3.5">
+          <StatBar label="基础武力" value={general.baseForce} max={100} color="#E05C4E" />
+          <StatBar label="基础智力" value={general.baseIntellect} max={100} color="#58A6E8" />
+          <StatBar label="初始体力" value={general.baseHp} max={120} color="#4CC982" />
+          <StatBar label="初始技力" value={general.baseMp} max={80} color="#E2B95F" />
         </div>
 
         {onAddToSquad && (
           <button
             type="button"
             onClick={() => onAddToSquad(general)}
-            className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-md border border-[#C8A355]/70 bg-gradient-to-r from-[#A63428] to-[#87241A] px-3 py-2 text-xs font-semibold text-[#F7E9CF] transition-opacity hover:opacity-95 active:scale-[0.99]"
+            className="btn-cinnabar mt-4 flex w-full items-center justify-center gap-2 rounded-lg px-3.5 py-2.5 text-xs font-bold tracking-wide"
           >
-            <ShieldPlus className="h-4 w-4" />
-            将「{general.name}」加入当前编队
+            <ShieldPlus className="h-4 w-4" aria-hidden="true" />
+            将「{general.name}」征召入当前编队
           </button>
         )}
       </div>
 
       {/* Potential & Growth Analysis */}
-      <div className="card-surface rounded-lg p-3.5 space-y-2.5">
+      <div className="card-surface rounded-xl p-4 space-y-3">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-1.5 font-serif-cn text-sm font-bold text-[#E8C982]">
-            <Sparkles className="h-4 w-4 text-[#C8A355]" />
+          <div className="flex items-center gap-1.5 font-serif-cn text-sm font-bold tracking-wide text-gold-bright">
+            <Sparkles className="h-4 w-4 text-gold" aria-hidden="true" />
             <span>成长潜质评鉴</span>
           </div>
-          <span className="rounded border border-[#4A3B2C] bg-[#1C1713] px-2 py-0.5 text-[11px] text-[#C8A355]">
+          <span className="rounded-md border border-gold/40 bg-surface-base px-2.5 py-0.5 text-[11px] font-semibold text-gold-bright">
             {general.potential.growthStage}
           </span>
         </div>
 
-        <p className="text-xs leading-relaxed text-[#D8CCB4]">
-          {general.potential.growthComment}
-        </p>
-        <p className="text-xs leading-relaxed text-[#A89E8C]">
-          {general.potential.tacticalComment}
-        </p>
+        <div className="space-y-1.5 text-xs leading-relaxed">
+          <p className="text-ink-primary">{general.potential.growthComment}</p>
+          <p className="text-ink-secondary">{general.potential.tacticalComment}</p>
+        </div>
 
-        <div className="grid grid-cols-4 gap-1.5 pt-1 text-center">
+        <div className="grid grid-cols-4 gap-2 pt-1 text-center">
           {[
             { label: "终局上限", val: general.potential.lateGameScore, max: 35 },
             { label: "技能品质", val: general.potential.skillKitScore, max: 35 },
@@ -125,54 +123,64 @@ export function GeneralDetailContent({
           ].map((item) => (
             <div
               key={item.label}
-              className="rounded border border-[#3A2F24] bg-[#1A1511] px-1.5 py-1.5"
+              className="rounded-lg border border-border-subtle bg-surface-base/90 px-1.5 py-2"
             >
-              <div className="text-[10px] text-[#8E8372]">{item.label}</div>
-              <div className="font-mono text-xs font-bold text-[#E8C982]">
+              <div className="text-[10px] text-ink-muted">{item.label}</div>
+              <div className="mt-0.5 font-mono text-xs font-bold text-gold-bright">
                 {item.val}
-                <span className="text-[10px] font-normal text-[#6E6456]">/{item.max}</span>
+                <span className="text-[10px] font-normal text-ink-muted">/{item.max}</span>
               </div>
             </div>
           ))}
         </div>
       </div>
 
-      {/* Skill Timeline (1~40 Lv) */}
-      <div className="card-surface rounded-lg p-3.5 space-y-3">
+      {/* 1~40 Level Vertical Connected Skill Timeline */}
+      <div className="card-surface rounded-xl p-4 space-y-3.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="font-serif-cn text-sm font-bold text-[#E8C982]">
+          <h3 className="font-serif-cn text-sm font-bold tracking-wide text-gold-bright">
             1–40 级习技长卷
-          </div>
-          <div className="inline-flex rounded border border-[#3E3226] bg-[#181310] p-0.5 text-[11px]">
+          </h3>
+          <div
+            role="tablist"
+            aria-label="技能分类筛选"
+            className="inline-flex rounded-md border border-border-subtle bg-surface-base p-0.5 text-[11px]"
+          >
             <button
               type="button"
+              role="tab"
+              aria-selected={skillTab === "all"}
               onClick={() => setSkillTab("all")}
-              className={`rounded px-2 py-0.5 ${
+              className={`rounded px-2 py-0.5 font-medium transition-colors ${
                 skillTab === "all"
-                  ? "bg-[#3A2C1E] text-[#E8C982]"
-                  : "text-[#8E8372]"
+                  ? "bg-surface-active text-gold-bright"
+                  : "text-ink-muted hover:text-ink-primary"
               }`}
             >
               全部 ({general.skillTree.length})
             </button>
             <button
               type="button"
+              role="tab"
+              aria-selected={skillTab === "general"}
               onClick={() => setSkillTab("general")}
-              className={`rounded px-2 py-0.5 ${
+              className={`rounded px-2 py-0.5 font-medium transition-colors ${
                 skillTab === "general"
-                  ? "bg-[#A63428]/50 text-[#F8C2BA]"
-                  : "text-[#8E8372]"
+                  ? "bg-cinnabar/45 text-[#FFD2C7]"
+                  : "text-ink-muted hover:text-ink-primary"
               }`}
             >
               武将技 ({generalSkillsCount})
             </button>
             <button
               type="button"
+              role="tab"
+              aria-selected={skillTab === "military"}
               onClick={() => setSkillTab("military")}
-              className={`rounded px-2 py-0.5 ${
+              className={`rounded px-2 py-0.5 font-medium transition-colors ${
                 skillTab === "military"
-                  ? "bg-[#2E6B9E]/50 text-[#B8DCF8]"
-                  : "text-[#8E8372]"
+                  ? "bg-military/45 text-[#CBE7FC]"
+                  : "text-ink-muted hover:text-ink-primary"
               }`}
             >
               军师技 ({militarySkillsCount})
@@ -180,61 +188,82 @@ export function GeneralDetailContent({
           </div>
         </div>
 
-        <div className="space-y-2">
+        <ol className="relative space-y-2.5 pl-4 before:absolute before:left-[6px] before:top-2 before:bottom-2 before:w-[1.5px] before:bg-gradient-to-b before:from-gold/60 before:via-border-default before:to-gold/25">
           {displayedSkills.map((node, idx) => {
             const isGeneral = node.category === "general";
+            const isEndgame = node.level >= 34;
             return (
-              <div
+              <li
                 key={`${node.category}-${node.skillId}-${idx}`}
-                className="group rounded-md border border-[#3A2F24] bg-[#1C1713] p-2.5 transition-colors hover:border-[#6B5832]"
+                className="relative"
               >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span className="shrink-0 rounded bg-[#2B231B] px-1.5 py-0.5 font-mono text-[11px] font-bold text-[#E8C982]">
-                      Lv.{node.level}
-                    </span>
-                    <span
-                      className={`inline-flex shrink-0 items-center gap-0.5 rounded px-1.5 py-0.5 text-[10px] font-medium ${
-                        isGeneral
-                          ? "bg-[#A63428]/30 text-[#F59B8F]"
-                          : "bg-[#2E6B9E]/30 text-[#8EC5F0]"
-                      }`}
+                {/* Timeline Dot */}
+                <span
+                  aria-hidden="true"
+                  className={`absolute -left-[15px] top-3.5 h-2.5 w-2.5 rounded-full border-2 border-[#1C1713] ${
+                    isEndgame
+                      ? "bg-[#FFD700] shadow-[0_0_8px_rgba(255,215,0,0.7)]"
+                      : isGeneral
+                        ? "bg-cinnabar-bright"
+                        : "bg-military-bright"
+                  }`}
+                />
+
+                <div className="rounded-lg border border-border-subtle bg-surface-base/90 p-3 transition-colors hover:border-gold-dim">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                      <span
+                        className={`shrink-0 rounded px-1.5 py-0.5 font-mono text-[11px] font-bold ${
+                          isEndgame
+                            ? "bg-[#FFD700]/18 text-[#FFD700]"
+                            : "bg-surface-elevated text-gold-bright"
+                        }`}
+                      >
+                        Lv.{node.level}
+                      </span>
+                      <span
+                        className={`inline-flex shrink-0 items-center gap-0.5 rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                          isGeneral
+                            ? "bg-cinnabar/28 text-cinnabar-bright"
+                            : "bg-military/28 text-military-bright"
+                        }`}
+                      >
+                        {isGeneral ? (
+                          <Sword className="h-2.5 w-2.5" aria-hidden="true" />
+                        ) : (
+                          <ScrollText className="h-2.5 w-2.5" aria-hidden="true" />
+                        )}
+                        {isGeneral ? "武将" : "军师"}
+                      </span>
+                      <span className="font-serif-cn text-[15px] font-bold text-ink-primary">
+                        {node.skillName}
+                      </span>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => onInspectSkill(node.skillName)}
+                      title={`反查所有可习得「${node.skillName}」的武将`}
+                      className="inline-flex shrink-0 items-center gap-1 rounded-md border border-border-default bg-surface-card px-2 py-1 text-[11px] font-medium text-gold-bright transition-colors hover:border-gold hover:bg-surface-active"
                     >
-                      {isGeneral ? (
-                        <Sword className="h-2.5 w-2.5" />
-                      ) : (
-                        <ScrollText className="h-2.5 w-2.5" />
-                      )}
-                      {isGeneral ? "武" : "军"}
-                    </span>
-                    <span className="truncate font-serif-cn text-sm font-bold text-[#F0E3C8]">
-                      {node.skillName}
-                    </span>
+                      <Users className="h-3 w-3" aria-hidden="true" />
+                      谁会此技
+                    </button>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => onInspectSkill(node.skillName)}
-                    title="反查哪些武将习得此技能"
-                    className="inline-flex shrink-0 items-center gap-1 rounded border border-[#4A3B2C] bg-[#26201B] px-2 py-0.5 text-[10px] text-[#C8A355] hover:border-[#C8A355] hover:bg-[#3A2B1D]"
-                  >
-                    <Users className="h-3 w-3" />
-                    谁会此技
-                  </button>
+                  {node.damageDetail && (
+                    <div className="mt-1.5 text-[11px] font-semibold text-gold">
+                      {node.damageDetail}
+                    </div>
+                  )}
+                  <p className="mt-1 text-xs leading-relaxed text-ink-secondary">
+                    {node.description}
+                  </p>
                 </div>
-
-                {node.damageDetail && (
-                  <div className="mt-1.5 text-[11px] font-medium text-[#C8A355]">
-                    {node.damageDetail}
-                  </div>
-                )}
-                <p className="mt-1 text-xs leading-relaxed text-[#A89E8C]">
-                  {node.description}
-                </p>
-              </div>
+              </li>
             );
           })}
-        </div>
+        </ol>
       </div>
     </div>
   );

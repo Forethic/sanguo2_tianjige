@@ -9,6 +9,7 @@ import {
   PanelLeftOpen,
   Monitor,
   Smartphone,
+  Search,
 } from "lucide-react";
 import type { NavTab } from "../../types/encyclopedia";
 import type { PlatformOverride } from "../../hooks/usePlatformLayout";
@@ -25,6 +26,7 @@ interface DesktopShellProps {
   };
   platformOverride: PlatformOverride;
   onOverrideChange: (mode: PlatformOverride) => void;
+  onOpenCommandPalette: () => void;
   children: ReactNode;
 }
 
@@ -47,34 +49,36 @@ export function DesktopShell({
   stats,
   platformOverride,
   onOverrideChange,
+  onOpenCommandPalette,
   children,
 }: DesktopShellProps) {
   const [collapsed, setCollapsed] = useState(false);
   const current = NAV_ITEMS.find((i) => i.id === activeTab) ?? NAV_ITEMS[0];
 
   return (
-    <div className="flex h-screen w-screen overflow-hidden wood-surface text-[#E6DAC0]">
-      {/* Left Navigation Sidebar */}
+    <div className="flex h-screen w-screen overflow-hidden wood-surface paper-grain text-ink-primary">
+      {/* Left Navigation Rail */}
       <aside
-        className={`flex shrink-0 flex-col border-r border-[#3C3024] bg-[#191410]/95 transition-all duration-200 ${
-          collapsed ? "w-[72px]" : "w-[232px]"
+        aria-label="主导航栏"
+        className={`flex shrink-0 flex-col border-r border-border-subtle bg-[#17120E]/92 backdrop-blur-sm transition-all duration-200 ${
+          collapsed ? "w-[74px]" : "w-[238px]"
         }`}
       >
-        {/* Brand Header */}
-        <div className="flex h-16 items-center justify-between border-b border-[#34291E] px-3.5">
-          <div className="flex items-center gap-2.5 overflow-hidden">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded border border-[#C8A355]/70 bg-gradient-to-br from-[#A63428] to-[#6B1C14] shadow-inner">
-              <span className="font-serif-cn text-lg font-bold text-[#F5E6C8]">
+        {/* Brand Emblem */}
+        <div className="flex h-16 items-center justify-between px-3.5">
+          <div className="flex items-center gap-3 overflow-hidden">
+            <div className="cinnabar-seal flex h-10 w-10 shrink-0 items-center justify-center rounded-[5px]">
+              <span className="font-serif-cn text-xl font-bold leading-none text-[#FAF0DC]">
                 天
               </span>
             </div>
             {!collapsed && (
               <div className="min-w-0">
-                <div className="truncate font-serif-cn text-base font-bold tracking-wider text-[#E8C982]">
+                <div className="truncate font-serif-cn text-[17px] font-bold tracking-[0.12em] text-gold-bright">
                   群英策·天机阁
                 </div>
-                <div className="truncate text-[10px] tracking-widest text-[#8E8372]">
-                  SANGUO II ENCYCLOPEDIA
+                <div className="truncate text-[10px] tracking-[0.18em] text-ink-muted">
+                  SANGUO II · ARCHIVE
                 </div>
               </div>
             )}
@@ -83,22 +87,26 @@ export function DesktopShell({
             <button
               type="button"
               onClick={() => setCollapsed(true)}
+              aria-label="收起侧栏"
               title="收起侧栏"
-              className="rounded p-1.5 text-[#8E8372] hover:bg-[#2B241E] hover:text-[#E8C982]"
+              className="rounded-md p-1.5 text-ink-muted transition-colors hover:bg-surface-elevated hover:text-gold-bright"
             >
               <PanelLeftClose className="h-4 w-4" />
             </button>
           )}
         </div>
 
-        {/* Nav List */}
-        <nav className="flex-1 space-y-1 p-2.5">
+        <div className="gold-divider mx-3 opacity-60" />
+
+        {/* Navigation Links */}
+        <nav className="flex-1 space-y-1.5 p-2.5 pt-3">
           {collapsed && (
             <button
               type="button"
               onClick={() => setCollapsed(false)}
+              aria-label="展开侧栏"
               title="展开侧栏"
-              className="mb-2 flex w-full items-center justify-center rounded py-2 text-[#8E8372] hover:bg-[#2B241E] hover:text-[#E8C982]"
+              className="mb-2 flex w-full items-center justify-center rounded-md py-2 text-ink-muted hover:bg-surface-elevated hover:text-gold-bright"
             >
               <PanelLeftOpen className="h-4 w-4" />
             </button>
@@ -121,41 +129,50 @@ export function DesktopShell({
               <button
                 key={item.id}
                 type="button"
+                aria-current={active ? "page" : undefined}
                 onClick={() => onTabChange(item.id)}
-                title={collapsed ? item.label : undefined}
-                className={`group relative flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left transition-colors ${
+                title={collapsed ? `${item.label} — ${item.sub}` : undefined}
+                className={`group relative flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-all ${
                   active
-                    ? "border border-[#C8A355]/60 bg-gradient-to-r from-[#3A2B1D] to-[#292018] text-[#E8C982]"
-                    : "border border-transparent text-[#A89E8C] hover:bg-[#26201B] hover:text-[#E6DAC0]"
+                    ? "border border-gold/55 bg-gradient-to-r from-[#3D2E1E] via-[#312519] to-[#261E17] text-gold-bright shadow-[inset_0_1px_0_rgba(236,208,139,0.12)]"
+                    : "border border-transparent text-ink-secondary hover:bg-surface-panel hover:text-ink-primary"
                 }`}
               >
                 {active && (
-                  <span className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r bg-[#C7483C]" />
+                  <span
+                    aria-hidden="true"
+                    className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r bg-cinnabar shadow-[0_0_8px_rgba(181,56,43,0.8)]"
+                  />
                 )}
                 <Icon
-                  className={`h-[18px] w-[18px] shrink-0 ${
-                    active ? "text-[#E8C982]" : "text-[#8E8372] group-hover:text-[#C8A355]"
+                  aria-hidden="true"
+                  className={`h-[18px] w-[18px] shrink-0 transition-colors ${
+                    active ? "text-gold-bright" : "text-ink-muted group-hover:text-gold"
                   }`}
                 />
                 {!collapsed && (
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between">
-                      <span className="font-serif-cn text-sm font-semibold tracking-wide">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-serif-cn text-[14px] font-bold tracking-wider">
                         {item.label}
                       </span>
                       {count != null && (
                         <span
-                          className={`rounded px-1.5 py-0.5 font-mono text-[10px] ${
+                          className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold ${
                             active
-                              ? "bg-[#A63428]/35 text-[#F2B8A2]"
-                              : "bg-[#26201B] text-[#7D7262]"
+                              ? "bg-cinnabar/35 text-[#FFD2C7]"
+                              : "bg-surface-card text-ink-muted"
                           }`}
                         >
                           {count}
                         </span>
                       )}
                     </div>
-                    <div className="truncate text-[11px] text-[#786E5E]">
+                    <div
+                      className={`truncate text-[11px] ${
+                        active ? "text-ink-secondary" : "text-ink-muted"
+                      }`}
+                    >
                       {item.sub}
                     </div>
                   </div>
@@ -165,47 +182,52 @@ export function DesktopShell({
           })}
         </nav>
 
-        {/* Bottom Platform Mode Switcher & Engine Info */}
-        <div className="border-t border-[#34291E] p-2.5 space-y-2">
+        {/* Bottom Platform Switcher & Engine Badge */}
+        <div className="border-t border-border-subtle p-3 space-y-2.5">
           {!collapsed ? (
             <>
-              <div className="rounded-md border border-[#3A2F24] bg-[#211B16] p-1 flex gap-1">
+              <div
+                role="group"
+                aria-label="界面形态切换"
+                className="flex gap-1 rounded-lg border border-border-subtle bg-surface-base p-1"
+              >
                 <button
                   type="button"
                   onClick={() => onOverrideChange("desktop")}
-                  className={`flex flex-1 items-center justify-center gap-1.5 rounded py-1.5 text-xs font-medium transition-colors ${
+                  className={`flex flex-1 items-center justify-center gap-1.5 rounded-md py-1.5 text-xs font-semibold transition-colors ${
                     platformOverride !== "mobile"
-                      ? "bg-[#3A2B1D] text-[#E8C982] border border-[#C8A355]/40"
-                      : "text-[#8E8372] hover:text-[#E6DAC0]"
+                      ? "border border-gold/45 bg-surface-active text-gold-bright"
+                      : "text-ink-muted hover:text-ink-primary"
                   }`}
                 >
-                  <Monitor className="h-3.5 w-3.5" />
+                  <Monitor className="h-3.5 w-3.5" aria-hidden="true" />
                   桌面端
                 </button>
                 <button
                   type="button"
                   onClick={() => onOverrideChange("mobile")}
-                  className={`flex flex-1 items-center justify-center gap-1.5 rounded py-1.5 text-xs font-medium transition-colors ${
+                  className={`flex flex-1 items-center justify-center gap-1.5 rounded-md py-1.5 text-xs font-semibold transition-colors ${
                     platformOverride === "mobile"
-                      ? "bg-[#3A2B1D] text-[#E8C982] border border-[#C8A355]/40"
-                      : "text-[#8E8372] hover:text-[#E6DAC0]"
+                      ? "border border-gold/45 bg-surface-active text-gold-bright"
+                      : "text-ink-muted hover:text-ink-primary"
                   }`}
                 >
-                  <Smartphone className="h-3.5 w-3.5" />
+                  <Smartphone className="h-3.5 w-3.5" aria-hidden="true" />
                   手机端
                 </button>
               </div>
-              <div className="flex items-center justify-between px-1 text-[10px] text-[#706657]">
+              <div className="flex items-center justify-between px-1 text-[11px] text-ink-muted">
                 <span>{isTauriRuntime() ? "Rust + Tauri v2" : "Web 预览模式"}</span>
-                <span>离线典籍 v2.0</span>
+                <span className="font-mono">v2.0</span>
               </div>
             </>
           ) : (
             <button
               type="button"
               onClick={() => onOverrideChange("mobile")}
+              aria-label="切换至手机端 UI 预览"
               title="切换至手机端 UI 预览"
-              className="flex w-full items-center justify-center rounded border border-[#3A2F24] bg-[#211B16] py-2 text-[#A89E8C] hover:text-[#E8C982]"
+              className="flex w-full items-center justify-center rounded-lg border border-border-default bg-surface-panel py-2 text-ink-secondary hover:border-gold hover:text-gold-bright"
             >
               <Smartphone className="h-4 w-4" />
             </button>
@@ -215,19 +237,32 @@ export function DesktopShell({
 
       {/* Main Desktop Workbench */}
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-        {/* Top Slim Titlebar */}
-        <header className="flex h-12 shrink-0 items-center justify-between border-b border-[#34291E] bg-[#1E1915]/90 px-5">
-          <div className="flex items-center gap-3">
-            <h1 className="font-serif-cn text-base font-bold tracking-wider text-[#E8C982]">
+        {/* Top Command Header */}
+        <header className="flex h-13 shrink-0 items-center justify-between border-b border-border-subtle bg-[#1D1712]/88 px-5 backdrop-blur-sm">
+          <div className="flex items-center gap-3 min-w-0">
+            <h1 className="font-serif-cn text-lg font-bold tracking-wider text-gold-bright">
               {current.label}
             </h1>
-            <span className="h-3.5 w-px bg-[#3C3024]" />
-            <span className="text-xs text-[#8E8372]">{current.sub}</span>
+            <span aria-hidden="true" className="h-3.5 w-px bg-border-default" />
+            <span className="truncate text-xs text-ink-secondary">{current.sub}</span>
           </div>
-          <div className="flex items-center gap-2 text-xs text-[#8E8372]">
-            <span className="inline-flex items-center gap-1.5 rounded border border-[#3A2F24] bg-[#26201B] px-2.5 py-1 text-[11px] text-[#C8A355]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#3CB371]" />
-              桌面端工作台视图
+
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={onOpenCommandPalette}
+              className="flex items-center gap-2.5 rounded-lg border border-border-default bg-surface-base/90 px-3 py-1.5 text-xs text-ink-secondary transition-colors hover:border-gold hover:text-ink-primary"
+            >
+              <Search className="h-3.5 w-3.5 text-gold" aria-hidden="true" />
+              <span>全局速查典籍...</span>
+              <kbd className="rounded border border-border-subtle bg-surface-card px-1.5 py-0.5 font-mono text-[10px] text-gold-bright">
+                Ctrl K
+              </kbd>
+            </button>
+
+            <span className="hidden items-center gap-1.5 rounded-md border border-border-subtle bg-surface-card px-2.5 py-1.5 text-[11px] font-medium text-gold xl:inline-flex">
+              <span className="h-1.5 w-1.5 rounded-full bg-jade-bright" aria-hidden="true" />
+              桌面工作台
             </span>
           </div>
         </header>
