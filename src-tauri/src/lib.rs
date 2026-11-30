@@ -2,6 +2,7 @@ pub mod filter;
 pub mod models;
 pub mod pinyin;
 pub mod potential;
+pub mod rating;
 pub mod repository;
 pub mod skill_details;
 pub mod squad;
@@ -235,5 +236,60 @@ mod tests {
         assert_eq!(analyzed.members[0].speed_bonus, 6);
         assert!(analyzed.synergy_score >= 80);
         assert!(mgr.delete_squad(&analyzed.squad.id));
+    }
+
+    #[test]
+    fn six_axis_general_rating_produces_authentic_rankings() {
+        let repo = EncyclopediaRepo::load();
+        let names = [
+            "姜维", "关羽", "吕布", "诸葛亮", "司马懿", "周瑜", "赵云", "张辽", "太史慈",
+            "郭嘉", "曹操", "陆逊", "刘备", "潘凤", "刘禅",
+        ];
+        for n in names {
+            let g = repo.get_general_by_name(n).unwrap();
+            let r = &g.rating;
+            println!(
+                "{}: 总评={}({}) [{}] 技能={}+{}(共{}) | 武={} 智={} 武技={} 军技={} 容量={} 成长={}",
+                g.name,
+                r.overall_score,
+                r.grade,
+                r.archetype,
+                r.general_skill_count,
+                r.advisor_skill_count,
+                r.total_skill_count,
+                r.force_score,
+                r.intellect_score,
+                r.general_skill_score,
+                r.advisor_skill_score,
+                r.skill_capacity_score,
+                r.growth_score
+            );
+            assert!((15..=99).contains(&r.overall_score));
+            assert_eq!(
+                r.total_skill_count,
+                r.general_skill_count + r.advisor_skill_count
+            );
+        }
+
+        let lvbu = repo.get_general_by_name("吕布").unwrap();
+        let guanyu = repo.get_general_by_name("关羽").unwrap();
+        let zgl = repo.get_general_by_name("诸葛亮").unwrap();
+        let liushan = repo.get_general_by_name("刘禅").unwrap();
+
+        // Top legends must score significantly higher than Liu Shan
+        assert!(lvbu.rating.overall_score >= 82);
+        assert!(guanyu.rating.overall_score >= 90);
+        assert!(zgl.rating.overall_score >= 90);
+        assert!(liushan.rating.overall_score < 40);
+
+        // Filtering by min_total_skills >= 15 should include Guan Yu / Zhuge Liang and exclude Lu Bu (9)
+        let q = GeneralFilterQuery {
+            min_total_skills: Some(15),
+            sort_by: Some("rating".to_string()),
+            ..Default::default()
+        };
+        let elites = filter_generals(&repo.generals, &q);
+        assert!(elites.iter().any(|g| g.name == "诸葛亮"));
+        assert!(!elites.iter().any(|g| g.name == "吕布"));
     }
 }

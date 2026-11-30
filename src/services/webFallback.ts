@@ -13,6 +13,7 @@ import type {
   FormationInfo,
   General,
   GeneralFilterQuery,
+  GeneralRating,
   ItemCategory,
   ItemInfo,
   SkillInfo,
@@ -193,6 +194,124 @@ function evaluatePotential(str: number, intVal: number, tree: SkillTreeNode[]) {
   };
 }
 
+function evaluateGeneralRatingWeb(
+  baseForce: number,
+  baseIntellect: number,
+  baseHp: number,
+  baseMp: number,
+  tree: SkillTreeNode[]
+): GeneralRating {
+  const genSkills = tree.filter((s) => s.category === "general");
+  const advSkills = tree.filter((s) => s.category === "military");
+  const generalSkillCount = genSkills.length;
+  const advisorSkillCount = advSkills.length;
+  const totalSkillCount = generalSkillCount + advisorSkillCount;
+  const maxLv = tree.reduce((m, s) => Math.max(m, s.level), 1);
+
+  const forceScore = Math.max(1, Math.min(100, baseForce));
+  const intellectScore = Math.max(1, Math.min(100, baseIntellect));
+
+  // General skill score
+  let generalSkillScore = 10;
+  if (genSkills.length > 0) {
+    const hasG = (kw: string) => genSkills.some((s) => s.skillName.includes(kw));
+    let pts = Math.min(24, genSkills.length * 3);
+    if (hasG("鬼哭神号") || hasG("天地无用")) pts += 32;
+    else if (hasG("神鬼乱舞") || hasG("狂雷天牢") || hasG("天地狂雷") || hasG("黄龙天翔") || hasG("大地狂啸")) pts += 26;
+    else if (["神火旋灯", "烈火旋灯", "神剑闪华", "炎龙怒涛", "炎龙杀阵", "火牛烈崩", "日月轮斩", "五岳华斩", "连弩狂涛"].some(hasG)) pts += 20;
+    else if (genSkills.some((s) => s.level >= 30)) pts += 12;
+    else pts += 5;
+
+    let depth = 0;
+    if (hasG("伏兵班阵") || hasG("后伏班阵")) depth += 18;
+    else if (hasG("伏兵连阵") || hasG("后伏连阵") || hasG("后伏军阵")) depth += 15;
+    else if (hasG("伏兵排阵") || hasG("后伏兵阵")) depth += 11;
+    else if (hasG("伏兵") || hasG("后伏")) depth += 7;
+
+    if (hasG("生疗术")) depth += 14;
+    else if (hasG("体疗术") || hasG("回天术")) depth += 10;
+    else if (hasG("命疗术")) depth += 6;
+
+    const eliteKws = ["神鬼乱舞", "狂雷天牢", "天地狂雷", "烈火旋灯", "神火旋灯", "日月轮斩", "神剑闪华", "炎龙怒涛", "炎龙杀阵", "黄龙天翔", "大地狂啸", "神火怒张", "火牛烈崩", "分身斩", "剑轮舞", "连弩狂涛", "太极华阵", "龙炮灭杀", "三圣华斩", "五岳华斩", "五雷轰顶", "落日弓", "御飞刀"];
+    const eliteHits = genSkills.filter((s) => eliteKws.some((k) => s.skillName.includes(k))).length;
+    depth += Math.min(24, eliteHits * 7);
+    depth += Math.min(12, genSkills.filter((s) => s.level >= 28).length * 4);
+    generalSkillScore = Math.max(14, Math.min(100, pts + Math.min(44, depth)));
+  }
+
+  // Advisor skill score
+  let advisorSkillScore = 10;
+  if (advSkills.length > 0) {
+    const hasA = (kw: string) => advSkills.some((s) => s.skillName.includes(kw));
+    let pts = Math.round((advSkills.length / 8) * 26);
+    const highCount = advSkills.filter((s) =>
+      ["(高)", "封武将技", "金蝉脱壳", "十面埋伏", "后选出阵", "化解计策"].some((k) => s.skillName.includes(k))
+    ).length;
+    pts += Math.min(28, highCount * 7);
+
+    let strat = 0;
+    if (hasA("恢复技力(高)")) strat += 22;
+    else if (hasA("恢复技力(中)")) strat += 17;
+    else if (hasA("恢复技力(初)")) strat += 12;
+    else if (hasA("增加技力(高)")) strat += 14;
+    else if (hasA("增加技力")) strat += 8;
+
+    if (hasA("封武将技")) strat += 12;
+    if (hasA("金蝉脱壳")) strat += 10;
+    if (hasA("十面埋伏")) strat += 9;
+    if (hasA("后选出阵")) strat += 7;
+    if (hasA("化解计策") || hasA("离间计(高)")) strat += 6;
+    else if (hasA("离间计") || hasA("劝降")) strat += 3;
+
+    if (hasA("保留气力(高)") || hasA("快速集气(高)") || hasA("减缓集气(高)")) strat += 10;
+    else if (hasA("保留气力") || hasA("快速集气") || hasA("减缓集气")) strat += 6;
+    if (hasA("恢复体力(高)") || hasA("增加体力(高)")) strat += 9;
+    else if (hasA("恢复体力") || hasA("增加体力")) strat += 5;
+    if (hasA("增加经验(高)") || hasA("强化士兵(高)") || hasA("强化武将(高)")) strat += 7;
+    else if (hasA("增加经验") || hasA("强化士兵") || hasA("强化武将")) strat += 4;
+    advisorSkillScore = Math.max(12, Math.min(100, pts + Math.min(46, strat)));
+  }
+
+  const skillCapacityScore = Math.max(12, Math.min(100, Math.round((generalSkillCount / 8) * 52 + (advisorSkillCount / 8) * 48)));
+  const lvScore = maxLv >= 40 ? 86 : maxLv >= 38 ? 81 : maxLv >= 35 ? 73 : maxLv >= 32 ? 63 : maxLv >= 29 ? 50 : maxLv >= 26 ? 36 : maxLv >= 22 ? 24 : 15;
+  const hpBonus = Math.max(0, Math.min(7, Math.floor((Math.max(0, baseHp - 75) * 7) / 10)));
+  const mpBonus = Math.max(0, Math.min(7, Math.floor((Math.max(0, baseMp - 34) * 7) / 11)));
+  const growthScore = Math.max(15, Math.min(100, lvScore + hpBonus + mpBonus));
+
+  const balanced = Math.round(forceScore * 0.18 + intellectScore * 0.18 + generalSkillScore * 0.22 + advisorSkillScore * 0.20 + skillCapacityScore * 0.11 + growthScore * 0.11);
+  const warrior = Math.round(forceScore * 0.34 + generalSkillScore * 0.36 + growthScore * 0.15 + skillCapacityScore * 0.08 + intellectScore * 0.04 + advisorSkillScore * 0.03);
+  const strategist = Math.round(intellectScore * 0.31 + advisorSkillScore * 0.32 + generalSkillScore * 0.16 + skillCapacityScore * 0.11 + growthScore * 0.08 + forceScore * 0.02);
+  const bonus = forceScore >= 85 && intellectScore >= 85 && generalSkillScore >= 80 && totalSkillCount >= 14 ? 3 : totalSkillCount >= 15 && maxLv >= 39 ? 2 : 0;
+  const overallScore = Math.max(15, Math.min(99, Math.max(balanced, warrior, strategist) + bonus));
+
+  const [grade, gradeColor] =
+    overallScore >= 90 ? ["SSS", "#FFD700"]
+    : overallScore >= 82 ? ["SS", "#FF8547"]
+    : overallScore >= 73 ? ["S", "#4DB2F0"]
+    : overallScore >= 62 ? ["A", "#7CE8A8"]
+    : overallScore >= 48 ? ["B", "#C5B9A3"]
+    : ["C", "#988D7A"];
+
+  const archetype =
+    forceScore >= 85 && intellectScore >= 85 && totalSkillCount >= 14 ? "六边形战神"
+    : intellectScore >= 90 && intellectScore >= forceScore + 12 ? "绝世奇谋军师"
+    : forceScore >= 92 && forceScore >= intellectScore + 15 ? "无双破阵猛将"
+    : forceScore >= 78 && intellectScore >= 78 ? "文武全才"
+    : advisorSkillScore >= 78 && intellectScore >= forceScore ? "军团辅助核心"
+    : generalSkillScore >= 78 && forceScore >= intellectScore ? "战场收割主力"
+    : maxLv <= 28 && (forceScore >= 80 || intellectScore >= 80) ? "中期断档偏将"
+    : forceScore >= 76 && forceScore >= intellectScore ? "前锋悍将"
+    : intellectScore >= 76 ? "幕僚谋士"
+    : "常规守备将";
+
+  return {
+    overallScore, grade, gradeColor, archetype,
+    summary: `定位「${archetype}」· 可习武技 ${generalSkillCount}/8、军技 ${advisorSkillCount}/8（共 ${totalSkillCount}/16 技，封顶 Lv.${maxLv}）。`,
+    generalSkillCount, advisorSkillCount, totalSkillCount,
+    forceScore, intellectScore, generalSkillScore, advisorSkillScore, skillCapacityScore, growthScore,
+  };
+}
+
 function initCache() {
   if (cached) return cached;
 
@@ -278,6 +397,7 @@ function initCache() {
     ].sort((a, b) => a.level - b.level);
 
     const { potential, capabilityTags } = evaluatePotential(raw.Str, raw.Int, tree);
+    const rating = evaluateGeneralRatingWeb(raw.Str, raw.Int, raw.BaseHp, raw.BaseMp, tree);
     return {
       id: raw.Sequence,
       name,
@@ -292,6 +412,7 @@ function initCache() {
       avatarUrl: `/avatars/${raw.Sequence}.png`,
       skillTree: tree,
       potential,
+      rating,
       capabilityTags,
     };
   });
@@ -538,6 +659,8 @@ export const webFallbackApi = {
       if (query.minIntellect != null && g.baseIntellect < query.minIntellect) return false;
       if (query.maxIntellect != null && g.baseIntellect > query.maxIntellect) return false;
       if (query.minMaxSkillLevel != null && g.potential.maxSkillLevel < query.minMaxSkillLevel) return false;
+      if (query.minTotalSkills != null && g.rating.totalSkillCount < query.minTotalSkills) return false;
+      if (query.minRating != null && g.rating.overallScore < query.minRating) return false;
       return true;
     });
 
@@ -545,6 +668,10 @@ export const webFallbackApi = {
     filtered.sort((a, b) => {
       let diff = 0;
       switch (query.sortBy) {
+        case "rating": diff = a.rating.overallScore - b.rating.overallScore; break;
+        case "generalSkill": diff = a.rating.generalSkillScore - b.rating.generalSkillScore; break;
+        case "advisorSkill": diff = a.rating.advisorSkillScore - b.rating.advisorSkillScore; break;
+        case "skillCount": diff = a.rating.totalSkillCount - b.rating.totalSkillCount; break;
         case "force": diff = a.baseForce - b.baseForce; break;
         case "intellect": diff = a.baseIntellect - b.baseIntellect; break;
         case "total": diff = (a.baseForce + a.baseIntellect) - (b.baseForce + b.baseIntellect); break;

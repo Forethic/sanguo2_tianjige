@@ -27,6 +27,23 @@ export interface GeneralPotential {
   tacticalComment: string;
 }
 
+export interface GeneralRating {
+  overallScore: number;
+  grade: string;
+  gradeColor: string;
+  archetype: string;
+  summary: string;
+  generalSkillCount: number;
+  advisorSkillCount: number;
+  totalSkillCount: number;
+  forceScore: number;
+  intellectScore: number;
+  generalSkillScore: number;
+  advisorSkillScore: number;
+  skillCapacityScore: number;
+  growthScore: number;
+}
+
 export interface General {
   id: number;
   name: string;
@@ -41,6 +58,7 @@ export interface General {
   avatarUrl: string;
   skillTree: SkillTreeNode[];
   potential: GeneralPotential;
+  rating: GeneralRating;
   capabilityTags: string[];
 }
 
@@ -133,6 +151,8 @@ export interface GeneralFilterQuery {
   minIntellect?: number;
   maxIntellect?: number;
   minMaxSkillLevel?: number;
+  minTotalSkills?: number;
+  minRating?: number;
   sortBy: string;
   sortAsc: boolean;
 }
@@ -217,6 +237,8 @@ export const DEFAULT_GENERAL_FILTER: GeneralFilterQuery = {
   minIntellect: 0,
   maxIntellect: 100,
   minMaxSkillLevel: 1,
-  sortBy: "potential",
+  minTotalSkills: 1,
+  minRating: 0,
+  sortBy: "rating",
   sortAsc: false,
 };

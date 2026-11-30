@@ -41,6 +41,25 @@ pub struct GeneralPotential {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct GeneralRating {
+    pub overall_score: i32,
+    pub grade: String,
+    pub grade_color: String,
+    pub archetype: String,
+    pub summary: String,
+    pub general_skill_count: u8,
+    pub advisor_skill_count: u8,
+    pub total_skill_count: u8,
+    pub force_score: i32,
+    pub intellect_score: i32,
+    pub general_skill_score: i32,
+    pub advisor_skill_score: i32,
+    pub skill_capacity_score: i32,
+    pub growth_score: i32,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct General {
     pub id: i32,
     pub name: String,
@@ -55,6 +74,7 @@ pub struct General {
     pub avatar_url: String,
     pub skill_tree: Vec<SkillTreeNode>,
     pub potential: GeneralPotential,
+    pub rating: GeneralRating,
     pub capability_tags: Vec<String>,
 }
 
@@ -167,6 +187,8 @@ pub struct GeneralFilterQuery {
     pub min_intellect: Option<u8>,
     pub max_intellect: Option<u8>,
     pub min_max_skill_level: Option<u8>,
+    pub min_total_skills: Option<u8>,
+    pub min_rating: Option<i32>,
     pub sort_by: Option<String>,
     #[serde(default)]
     pub sort_asc: bool,

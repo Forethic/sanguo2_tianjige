@@ -1,22 +1,34 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ShieldPlus, Users, Sparkles, Sword, ScrollText } from "lucide-react";
 import type { General } from "../../types/encyclopedia";
 import { GeneralAvatar } from "../common/GeneralAvatar";
 import { PotentialPill, SealBadge } from "../common/SealBadge";
 import { StatBar } from "../common/StatBar";
+import { GeneralRadarChart } from "./GeneralRadarChart";
 
 interface GeneralDetailContentProps {
   general: General;
+  allGenerals?: General[];
+  compactRadar?: boolean;
   onInspectSkill: (skillName: string) => void;
   onAddToSquad?: (general: General) => void;
 }
 
 export function GeneralDetailContent({
   general,
+  allGenerals = [],
+  compactRadar = false,
   onInspectSkill,
   onAddToSquad,
 }: GeneralDetailContentProps) {
   const [skillTab, setSkillTab] = useState<"all" | "general" | "military">("all");
+  const [compareGeneral, setCompareGeneral] = useState<General | null>(null);
+
+  useEffect(() => {
+    if (compareGeneral && compareGeneral.id === general.id) {
+      setCompareGeneral(null);
+    }
+  }, [general.id, compareGeneral]);
 
   const generalSkillsCount = general.skillTree.filter(
     (s) => s.category === "general"
@@ -47,9 +59,9 @@ export function GeneralDetailContent({
               </h2>
               <SealBadge tier={general.sealTier} size="md" />
               <PotentialPill
-                tier={general.potential.tierBadge}
-                score={general.potential.overallScore}
-                color={general.potential.tierColor}
+                tier={`${general.rating.grade} 总评`}
+                score={general.rating.overallScore}
+                color={general.rating.gradeColor}
               />
             </div>
 
@@ -96,6 +108,15 @@ export function GeneralDetailContent({
           </button>
         )}
       </div>
+
+      {/* 6-Axis Radar Chart + Dual-General Compare */}
+      <GeneralRadarChart
+        general={general}
+        compareGeneral={compareGeneral}
+        allGenerals={allGenerals}
+        onSelectCompare={setCompareGeneral}
+        compact={compactRadar}
+      />
 
       {/* Potential & Growth Analysis */}
       <div className="card-surface rounded-xl p-4 space-y-3">

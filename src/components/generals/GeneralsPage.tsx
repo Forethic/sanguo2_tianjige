@@ -35,13 +35,15 @@ interface GeneralsPageProps {
 }
 
 const SORT_OPTIONS = [
-  { key: "potential", label: "综合潜力" },
+  { key: "rating", label: "六维总评" },
+  { key: "generalSkill", label: "武将技评分" },
+  { key: "advisorSkill", label: "军师技评分" },
+  { key: "skillCount", label: "可学技能数" },
   { key: "force", label: "武力" },
   { key: "intellect", label: "智力" },
   { key: "total", label: "武+智" },
   { key: "maxSkillLevel", label: "最高技能级" },
-  { key: "hp", label: "初始体力" },
-  { key: "mp", label: "初始技力" },
+  { key: "potential", label: "成长潜力" },
 ];
 
 export function GeneralsPage({
@@ -235,15 +237,17 @@ export function GeneralsPage({
                   </span>
                   <SealBadge tier={g.sealTier} size="xs" />
                   <PotentialPill
-                    tier={g.potential.tier}
-                    score={g.potential.overallScore}
-                    color={g.potential.tierColor}
+                    tier={g.rating.grade}
+                    score={g.rating.overallScore}
+                    color={g.rating.gradeColor}
                   />
                 </div>
-                <div className="mt-1 flex items-center gap-3 font-mono text-xs">
+                <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 font-mono text-xs">
                   <span className="text-cinnabar-bright">武 {g.baseForce}</span>
                   <span className="text-military-bright">智 {g.baseIntellect}</span>
-                  <span className="text-gold-bright">满技 Lv.{g.potential.maxSkillLevel}</span>
+                  <span className="text-gold-bright">
+                    技 {g.rating.generalSkillCount}+{g.rating.advisorSkillCount} ({g.rating.totalSkillCount})
+                  </span>
                 </div>
                 {g.potential.highlightBadges.length > 0 && (
                   <div className="mt-1.5 flex flex-wrap gap-1">
@@ -327,6 +331,8 @@ export function GeneralsPage({
           {selected && (
             <GeneralDetailContent
               general={selected}
+              allGenerals={allGenerals}
+              compactRadar
               onInspectSkill={handleInspectSkill}
               onAddToSquad={(g) => {
                 onQuickAddToSquad(g);
@@ -514,9 +520,9 @@ export function GeneralsPage({
                   <th className="px-2 py-2.5 font-semibold">印信</th>
                   <th className="px-2 py-2.5 font-semibold text-right">武力</th>
                   <th className="px-2 py-2.5 font-semibold text-right">智力</th>
-                  <th className="px-2 py-2.5 font-semibold text-right">满技</th>
-                  <th className="px-2 py-2.5 font-semibold">潜力评级</th>
-                  <th className="px-2 py-2.5 font-semibold">核心特质</th>
+                  <th className="px-2 py-2.5 font-semibold text-right">技能数</th>
+                  <th className="px-2 py-2.5 font-semibold">六维总评</th>
+                  <th className="px-2 py-2.5 font-semibold">定位与特质</th>
                   <th className="py-2.5 pl-2 pr-4 font-semibold text-right">编队</th>
                 </tr>
               </thead>
@@ -567,19 +573,28 @@ export function GeneralsPage({
                       <td className="px-2 py-2 text-right font-mono font-bold text-military-bright">
                         {g.baseIntellect}
                       </td>
-                      <td className="px-2 py-2 text-right font-mono font-medium text-gold-bright">
-                        Lv.{g.potential.maxSkillLevel}
+                      <td
+                        className="px-2 py-2 text-right font-mono text-gold-bright whitespace-nowrap"
+                        title={`武将技 ${g.rating.generalSkillCount} 个 + 军师技 ${g.rating.advisorSkillCount} 个，最高 Lv.${g.potential.maxSkillLevel}`}
+                      >
+                        <span className="font-bold">{g.rating.totalSkillCount}</span>
+                        <span className="ml-0.5 text-[10px] text-ink-muted">
+                          ({g.rating.generalSkillCount}+{g.rating.advisorSkillCount})
+                        </span>
                       </td>
                       <td className="px-2 py-2">
                         <PotentialPill
-                          tier={g.potential.tier}
-                          score={g.potential.overallScore}
-                          color={g.potential.tierColor}
+                          tier={g.rating.grade}
+                          score={g.rating.overallScore}
+                          color={g.rating.gradeColor}
                         />
                       </td>
                       <td className="px-2 py-2">
-                        <div className="flex max-w-[220px] flex-wrap gap-1">
-                          {g.potential.highlightBadges.slice(0, 2).map((b) => (
+                        <div className="flex max-w-[230px] flex-wrap gap-1">
+                          <span className="rounded border border-gold/40 bg-surface-active/60 px-1.5 py-0.5 text-[10px] font-medium text-gold-bright">
+                            {g.rating.archetype}
+                          </span>
+                          {g.potential.highlightBadges.slice(0, 1).map((b) => (
                             <span
                               key={b}
                               className="rounded border border-border-subtle bg-surface-base px-1.5 py-0.5 text-[10px] text-ink-secondary"
@@ -645,13 +660,13 @@ export function GeneralsPage({
                         <div className="mt-1 flex items-center gap-2.5 font-mono text-xs">
                           <span className="text-cinnabar-bright">武{g.baseForce}</span>
                           <span className="text-military-bright">智{g.baseIntellect}</span>
-                          <span className="text-gold-bright">Lv.{g.potential.maxSkillLevel}</span>
+                          <span className="text-gold-bright">技{g.rating.totalSkillCount}</span>
                         </div>
                         <div className="mt-2 flex items-center justify-between">
                           <PotentialPill
-                            tier={g.potential.tier}
-                            score={g.potential.overallScore}
-                            color={g.potential.tierColor}
+                            tier={g.rating.grade}
+                            score={g.rating.overallScore}
+                            color={g.rating.gradeColor}
                           />
                           <button
                             type="button"
@@ -678,11 +693,12 @@ export function GeneralsPage({
       {/* Right Persistent General Detail Inspector */}
       <aside
         aria-label="武将详情检视器"
-        className="relative w-[410px] shrink-0 overflow-y-auto border-l border-border-subtle bg-[#191410]/94 p-4"
+        className="relative w-[420px] shrink-0 overflow-y-auto border-l border-border-subtle bg-[#191410]/94 p-4"
       >
         {selected ? (
           <GeneralDetailContent
             general={selected}
+            allGenerals={allGenerals}
             onInspectSkill={handleInspectSkill}
             onAddToSquad={onQuickAddToSquad}
           />

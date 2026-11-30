@@ -35,11 +35,19 @@ export const FILTER_PRESETS: Array<{
   apply: () => GeneralFilterQuery;
 }> = [
   {
-    label: "Lv.40 终极神将",
+    label: "SSS 顶配名将 (≥90分)",
     apply: () => ({
       ...DEFAULT_GENERAL_FILTER,
-      minMaxSkillLevel: 40,
-      sortBy: "potential",
+      minRating: 90,
+      sortBy: "rating",
+    }),
+  },
+  {
+    label: "满槽16技全能神将",
+    apply: () => ({
+      ...DEFAULT_GENERAL_FILTER,
+      minTotalSkills: 16,
+      sortBy: "rating",
     }),
   },
   {
@@ -63,15 +71,7 @@ export const FILTER_PRESETS: Array<{
     apply: () => ({
       ...DEFAULT_GENERAL_FILTER,
       minIntellect: 92,
-      sortBy: "intellect",
-    }),
-  },
-  {
-    label: "文武双全",
-    apply: () => ({
-      ...DEFAULT_GENERAL_FILTER,
-      capabilityTags: ["文武双全"],
-      sortBy: "total",
+      sortBy: "advisorSkill",
     }),
   },
   {
@@ -94,6 +94,8 @@ export function countActiveFilters(q: GeneralFilterQuery): number {
   if ((q.minForce ?? 0) > 0 || (q.maxForce ?? 100) < 100) c += 1;
   if ((q.minIntellect ?? 0) > 0 || (q.maxIntellect ?? 100) < 100) c += 1;
   if ((q.minMaxSkillLevel ?? 1) > 1) c += 1;
+  if ((q.minTotalSkills ?? 1) > 1) c += 1;
+  if ((q.minRating ?? 0) > 0) c += 1;
   return c;
 }
 
@@ -374,6 +376,46 @@ export function GeneralFilterPanel({
             value={query.minMaxSkillLevel ?? 1}
             onChange={(e) =>
               onChange({ ...query, minMaxSkillLevel: Number(e.target.value) })
+            }
+            className="w-full"
+          />
+        </div>
+
+        <div>
+          <div className="mb-1 flex justify-between text-[11px]">
+            <label htmlFor="slider-skills" className="text-ink-secondary">最低可学技能数</label>
+            <span className="font-mono font-bold text-jade-bright">
+              ≥ {query.minTotalSkills ?? 1} 技 (满16)
+            </span>
+          </div>
+          <input
+            id="slider-skills"
+            type="range"
+            min={1}
+            max={16}
+            value={query.minTotalSkills ?? 1}
+            onChange={(e) =>
+              onChange({ ...query, minTotalSkills: Number(e.target.value) })
+            }
+            className="w-full"
+          />
+        </div>
+
+        <div>
+          <div className="mb-1 flex justify-between text-[11px]">
+            <label htmlFor="slider-rating" className="text-ink-secondary">最低六维总评</label>
+            <span className="font-mono font-bold text-[#FFD700]">
+              ≥ {query.minRating ?? 0} 分
+            </span>
+          </div>
+          <input
+            id="slider-rating"
+            type="range"
+            min={0}
+            max={99}
+            value={query.minRating ?? 0}
+            onChange={(e) =>
+              onChange({ ...query, minRating: Number(e.target.value) })
             }
             className="w-full"
           />

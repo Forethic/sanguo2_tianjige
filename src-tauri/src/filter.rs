@@ -112,6 +112,16 @@ pub fn filter_generals(generals: &[General], query: &GeneralFilterQuery) -> Vec<
                     return false;
                 }
             }
+            if let Some(min_skills) = query.min_total_skills {
+                if g.rating.total_skill_count < min_skills {
+                    return false;
+                }
+            }
+            if let Some(min_r) = query.min_rating {
+                if g.rating.overall_score < min_r {
+                    return false;
+                }
+            }
 
             true
         })
@@ -119,11 +129,15 @@ pub fn filter_generals(generals: &[General], query: &GeneralFilterQuery) -> Vec<
         .collect();
 
     // Multi-key sorting
-    let sort_key = query.sort_by.as_deref().unwrap_or("potential");
+    let sort_key = query.sort_by.as_deref().unwrap_or("rating");
     let asc = query.sort_asc;
 
     filtered.sort_by(|a, b| {
         let ord = match sort_key {
+            "rating" => a.rating.overall_score.cmp(&b.rating.overall_score),
+            "generalSkill" => a.rating.general_skill_score.cmp(&b.rating.general_skill_score),
+            "advisorSkill" => a.rating.advisor_skill_score.cmp(&b.rating.advisor_skill_score),
+            "skillCount" => a.rating.total_skill_count.cmp(&b.rating.total_skill_count),
             "force" => a.base_force.cmp(&b.base_force),
             "intellect" => a.base_intellect.cmp(&b.base_intellect),
             "total" => (a.base_force as u16 + a.base_intellect as u16)

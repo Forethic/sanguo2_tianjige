@@ -7,6 +7,7 @@ use crate::models::{
 };
 use crate::pinyin::get_pinyin_index;
 use crate::potential::evaluate_potential;
+use crate::rating::evaluate_general_rating;
 use crate::skill_details::enrich_skill;
 use crate::trad_to_simp::to_simplified;
 
@@ -345,6 +346,13 @@ impl EncyclopediaRepo {
             skill_tree.sort_by(|a, b| a.level.cmp(&b.level));
 
             let (potential, capability_tags) = evaluate_potential(raw.str, raw.int, &skill_tree);
+            let rating = evaluate_general_rating(
+                raw.str,
+                raw.int,
+                raw.base_hp,
+                raw.base_mp,
+                &skill_tree,
+            );
 
             result.push(General {
                 id: raw.sequence,
@@ -360,6 +368,7 @@ impl EncyclopediaRepo {
                 avatar_url: format!("/avatars/{}.png", raw.sequence),
                 skill_tree,
                 potential,
+                rating,
                 capability_tags,
             });
         }
