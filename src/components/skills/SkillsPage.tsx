@@ -1,46 +1,93 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Search, Sword, ScrollText, Users, X, ArrowUpRight } from "lucide-react";
-import type { SkillInfo, SkillMaster } from "../../types/encyclopedia";
+import type {
+  SkillCategory,
+  SkillInfo,
+  SkillMaster,
+} from "../../types/encyclopedia";
 import { tianjigeApi } from "../../services/api";
 import { GeneralAvatar } from "../common/GeneralAvatar";
 import { SealBadge } from "../common/SealBadge";
 import { BottomSheet } from "../common/BottomSheet";
 import { EmptyState } from "../common/EmptyState";
 
+export interface SkillJumpRequest {
+  skillId?: number;
+  skillCategory?: SkillCategory;
+  skillName?: string;
+  nonce: number;
+}
+
+type SkillSortBy = "id" | "mp" | "masters";
+
 interface SkillsPageProps {
   skills: SkillInfo[];
   isMobile: boolean;
   isSimulatedFrame: boolean;
-  focusSkillName?: string | null;
+  jumpRequest?: SkillJumpRequest | null;
   onJumpToGeneral?: (generalId: number) => void;
+}
+
+function findJumpSkill(
+  skills: SkillInfo[],
+  req?: SkillJumpRequest | null
+): SkillInfo | null {
+  if (!req) return null;
+  if (req.skillId != null) {
+    const byId = skills.find(
+      (s) =>
+        s.id === req.skillId &&
+        (!req.skillCategory || s.category === req.skillCategory)
+    );
+    if (byId) return byId;
+  }
+  if (req.skillName) {
+    if (req.skillCategory) {
+      const exact = skills.find(
+        (s) => s.name === req.skillName && s.category === req.skillCategory
+      );
+      if (exact) return exact;
+    }
+    return skills.find((s) => s.name === req.skillName) ?? null;
+  }
+  return null;
 }
 
 export function SkillsPage({
   skills,
   isMobile,
   isSimulatedFrame,
-  focusSkillName,
+  jumpRequest,
   onJumpToGeneral,
 }: SkillsPageProps) {
-  const [category, setCategory] = useState<"all" | "general" | "military">("general");
+  const initialHit = findJumpSkill(skills, jumpRequest);
+  const [category, setCategory] = useState<"all" | SkillCategory>(
+    initialHit ? initialHit.category : "general"
+  );
   const [search, setSearch] = useState("");
   const [selectedTag, setSelectedTag] = useState<string>("全部");
-  const [sortBy, setSortBy] = useState<"id" | "mp" | "masters">("id");
-  const [selected, setSelected] = useState<SkillInfo | null>(null);
+  const [sortBy, setSortBy] = useState<SkillSortBy>("id");
+  const [selected, setSelected] = useState<SkillInfo | null>(initialHit);
   const [masters, setMasters] = useState<SkillMaster[]>([]);
-  const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
+  const [mastersLoading, setMastersLoading] = useState(false);
+  const [mobileSheetOpen, setMobileSheetOpen] = useState(
+    Boolean(isMobile && initialHit)
+  );
+  const mastersReqId = useRef(0);
+  const pinnedSkillKeyRef = useRef<string | null>(
+    initialHit ? `${initialHit.category}-${initialHit.id}` : null
+  );
 
   useEffect(() => {
-    if (!focusSkillName) return;
-    const hit = skills.find((s) => s.name === focusSkillName);
-    if (hit) {
-      setCategory(hit.category);
-      setSelectedTag("全部");
-      setSearch("");
-      setSelected(hit);
-      if (isMobile) setMobileSheetOpen(true);
-    }
-  }, [focusSkillName, skills, isMobile]);
+    const hit = findJumpSkill(skills, jumpRequest);
+    if (!hit) return;
+    pinnedSkillKeyRef.current = `${hit.category}-${hit.id}`;
+    setCategory(hit.category);
+    setSelectedTag("全部");
+    setSearch("");
+    setSelected(hit);
+    if (isMobile) setMobileSheetOpen(true);
+  }, [jumpRequest, skills, isMobile]);
 
   const availableTags = useMemo(() => {
     const set = new Set<string>();
@@ -68,36 +115,77 @@ export function SkillsPage({
     });
 
     return [...list].sort((a, b) => {
-      if (sortBy === "mp") return b.mpCost - a.mpCost || b.proficiencyLevel - a.proficiencyLevel;
+      if (sortBy === "mp") {
+        return b.mpCost - a.mpCost || b.proficiencyLevel - a.proficiencyLevel;
+      }
       if (sortBy === "masters") return b.masterCount - a.masterCount;
       return a.id - b.id;
     });
   }, [skills, category, selectedTag, search, sortBy]);
 
   useEffect(() => {
-    if (!selected && filtered.length > 0) {
-      setSelected(filtered[0]);
-    } else if (selected && !filtered.some((s) => s.id === selected.id) && filtered.length > 0) {
+    if (filtered.length === 0) return;
+    const pinned = pinnedSkillKeyRef.current;
+    if (pinned) {
+      const match = filtered.find((s) => `${s.category}-${s.id}` === pinned);
+      if (match) {
+        pinnedSkillKeyRef.current = null;
+        if (!selected || selected.id !== match.id || selected.category !== match.category) {
+          setSelected(match);
+        }
+        return;
+      }
+      // Wait for category state update to flush before falling back
+      return;
+    }
+
+    if (
+      !selected ||
+      !filtered.some((s) => s.id === selected.id && s.category === selected.category)
+    ) {
       setSelected(filtered[0]);
     }
   }, [filtered, selected]);
 
   useEffect(() => {
+    const reqId = ++mastersReqId.current;
     if (!selected) {
       setMasters([]);
+      setMastersLoading(false);
       return;
     }
-    let alive = true;
-    tianjigeApi.getSkillMasters(selected.name).then((list) => {
-      if (alive) setMasters(list);
-    });
-    return () => {
-      alive = false;
-    };
+    setMasters([]);
+    setMastersLoading(true);
+    tianjigeApi
+      .getSkillMasters(selected.name, selected.category)
+      .then((list) => {
+        if (mastersReqId.current === reqId) {
+          setMasters(list);
+          setMastersLoading(false);
+        }
+      })
+      .catch(() => {
+        if (mastersReqId.current === reqId) {
+          setMasters([]);
+          setMastersLoading(false);
+        }
+      });
   }, [selected]);
 
-  const generalCount = useMemo(() => skills.filter((s) => s.category === "general").length, [skills]);
-  const militaryCount = useMemo(() => skills.filter((s) => s.category === "military").length, [skills]);
+  const generalCount = useMemo(
+    () => skills.filter((s) => s.category === "general").length,
+    [skills]
+  );
+  const militaryCount = useMemo(
+    () => skills.filter((s) => s.category === "military").length,
+    [skills]
+  );
+
+  const handleSortChange = (val: string) => {
+    if (val === "id" || val === "mp" || val === "masters") {
+      setSortBy(val);
+    }
+  };
 
   const renderSkillDetailBody = (skill: SkillInfo) => {
     const isGeneral = skill.category === "general";
@@ -180,7 +268,7 @@ export function SkillsPage({
                 <div className="rounded-lg border border-border-subtle bg-surface-base p-2.5">
                   <div className="text-[10px] text-ink-muted">习得人数</div>
                   <div className="mt-0.5 font-mono text-sm font-bold text-jade-bright">
-                    {masters.length} 人
+                    {skill.masterCount} 人
                   </div>
                 </div>
               </>
@@ -204,12 +292,21 @@ export function SkillsPage({
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1.5 font-serif-cn text-sm font-bold text-gold-bright">
               <Users className="h-4 w-4 text-gold" aria-hidden="true" />
-              <span>习得武将名册 ({masters.length})</span>
+              <span>习得武将名册 ({mastersLoading ? "..." : masters.length})</span>
             </div>
             <span className="text-[11px] text-ink-muted">点击武将可直达档案</span>
           </div>
 
-          {masters.length === 0 ? (
+          {mastersLoading ? (
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <div
+                  key={i}
+                  className="h-14 animate-pulse rounded-lg bg-surface-base/70"
+                />
+              ))}
+            </div>
+          ) : masters.length === 0 ? (
             <div className="py-6 text-center text-xs text-ink-muted">
               暂无武将默认习得此技
             </div>
@@ -262,56 +359,83 @@ export function SkillsPage({
           <div className="grid grid-cols-3 rounded-lg border border-border-subtle bg-surface-base p-1 text-xs font-semibold">
             <button
               type="button"
-              onClick={() => { setCategory("general"); setSelectedTag("全部"); }}
+              onClick={() => {
+                setCategory("general");
+                setSelectedTag("全部");
+              }}
               className={`rounded-md py-1.5 transition-colors ${
-                category === "general" ? "bg-cinnabar text-[#FAF0DC]" : "text-ink-secondary"
+                category === "general"
+                  ? "bg-cinnabar text-[#FAF0DC]"
+                  : "text-ink-secondary"
               }`}
             >
               武将技 ({generalCount})
             </button>
             <button
               type="button"
-              onClick={() => { setCategory("military"); setSelectedTag("全部"); }}
+              onClick={() => {
+                setCategory("military");
+                setSelectedTag("全部");
+              }}
               className={`rounded-md py-1.5 transition-colors ${
-                category === "military" ? "bg-military text-[#EBF6FF]" : "text-ink-secondary"
+                category === "military"
+                  ? "bg-military text-[#EBF6FF]"
+                  : "text-ink-secondary"
               }`}
             >
               军师技 ({militaryCount})
             </button>
             <button
               type="button"
-              onClick={() => { setCategory("all"); setSelectedTag("全部"); }}
+              onClick={() => {
+                setCategory("all");
+                setSelectedTag("全部");
+              }}
               className={`rounded-md py-1.5 transition-colors ${
-                category === "all" ? "bg-surface-active text-gold-bright" : "text-ink-secondary"
+                category === "all"
+                  ? "bg-surface-active text-gold-bright"
+                  : "text-ink-secondary"
               }`}
             >
               全部 ({skills.length})
             </button>
           </div>
 
-          <div className="relative">
-            <Search
-              aria-hidden="true"
-              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted"
-            />
-            <input
-              type="search"
-              aria-label="搜索技能名称或效果"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="搜技能名、效果说明（伏兵、回血、封武将技）..."
-              className="h-9 w-full rounded-lg border border-border-default bg-surface-base pl-9 pr-8 text-xs text-ink-primary placeholder-ink-muted focus:border-gold focus:outline-none"
-            />
-            {search && (
-              <button
-                type="button"
-                aria-label="清空搜索"
-                onClick={() => setSearch("")}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-muted"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            )}
+          <div className="flex items-center gap-1.5">
+            <div className="relative flex-1">
+              <Search
+                aria-hidden="true"
+                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted"
+              />
+              <input
+                type="search"
+                aria-label="搜索技能名称或效果"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="搜技能名、效果说明（伏兵、回血）..."
+                className="h-9 w-full rounded-lg border border-border-default bg-surface-base pl-9 pr-8 text-xs text-ink-primary placeholder-ink-muted focus:border-gold focus:outline-none"
+              />
+              {search && (
+                <button
+                  type="button"
+                  aria-label="清空搜索"
+                  onClick={() => setSearch("")}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-muted"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              )}
+            </div>
+            <select
+              aria-label="技能排序"
+              value={sortBy}
+              onChange={(e) => handleSortChange(e.target.value)}
+              className="h-9 shrink-0 rounded-lg border border-border-default bg-surface-card px-2 text-[11px] font-medium text-gold-bright focus:outline-none"
+            >
+              <option value="id">按编号</option>
+              <option value="mp">按消耗</option>
+              <option value="masters">按人数</option>
+            </select>
           </div>
 
           <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
@@ -337,7 +461,7 @@ export function SkillsPage({
             const isGen = s.category === "general";
             return (
               <button
-                key={s.id}
+                key={`${s.category}-${s.id}`}
                 type="button"
                 onClick={() => {
                   setSelected(s);
@@ -385,7 +509,10 @@ export function SkillsPage({
               title="未查得匹配技谋"
               description="请尝试清除搜索词或切换技能分类。"
               actionLabel="重置筛选"
-              onAction={() => { setSearch(""); setSelectedTag("全部"); }}
+              onAction={() => {
+                setSearch("");
+                setSelectedTag("全部");
+              }}
             />
           )}
         </div>
@@ -418,7 +545,10 @@ export function SkillsPage({
             <div className="inline-flex rounded-md border border-border-subtle bg-surface-base p-0.5 text-xs font-semibold">
               <button
                 type="button"
-                onClick={() => { setCategory("general"); setSelectedTag("全部"); }}
+                onClick={() => {
+                  setCategory("general");
+                  setSelectedTag("全部");
+                }}
                 className={`rounded px-3 py-1.5 transition-colors ${
                   category === "general"
                     ? "bg-cinnabar text-[#FAF0DC]"
@@ -429,7 +559,10 @@ export function SkillsPage({
               </button>
               <button
                 type="button"
-                onClick={() => { setCategory("military"); setSelectedTag("全部"); }}
+                onClick={() => {
+                  setCategory("military");
+                  setSelectedTag("全部");
+                }}
                 className={`rounded px-3 py-1.5 transition-colors ${
                   category === "military"
                     ? "bg-military text-[#EBF6FF]"
@@ -440,7 +573,10 @@ export function SkillsPage({
               </button>
               <button
                 type="button"
-                onClick={() => { setCategory("all"); setSelectedTag("全部"); }}
+                onClick={() => {
+                  setCategory("all");
+                  setSelectedTag("全部");
+                }}
                 className={`rounded px-3 py-1.5 transition-colors ${
                   category === "all"
                     ? "bg-surface-active text-gold-bright"
@@ -479,7 +615,7 @@ export function SkillsPage({
             <select
               aria-label="技能排序"
               value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as any)}
+              onChange={(e) => handleSortChange(e.target.value)}
               className="rounded-md border border-border-default bg-surface-base px-2.5 py-1.5 text-xs text-ink-primary focus:border-gold focus:outline-none"
             >
               <option value="id">按编号排序</option>
@@ -512,7 +648,10 @@ export function SkillsPage({
               title="未查得匹配技谋"
               description="当前搜索或标签下无对应技能，请重置条件。"
               actionLabel="重置筛选"
-              onAction={() => { setSearch(""); setSelectedTag("全部"); }}
+              onAction={() => {
+                setSearch("");
+                setSelectedTag("全部");
+              }}
             />
           ) : (
             <table className="w-full border-collapse text-left text-xs">
@@ -527,11 +666,12 @@ export function SkillsPage({
               </thead>
               <tbody className="divide-y divide-[#2B231C]">
                 {filtered.map((s) => {
-                  const isSel = selected?.id === s.id;
+                  const isSel =
+                    selected?.id === s.id && selected?.category === s.category;
                   const isGen = s.category === "general";
                   return (
                     <tr
-                      key={s.id}
+                      key={`${s.category}-${s.id}`}
                       tabIndex={0}
                       onClick={() => setSelected(s)}
                       onKeyDown={(e) => {

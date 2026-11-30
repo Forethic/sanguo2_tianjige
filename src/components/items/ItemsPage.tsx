@@ -3,10 +3,17 @@ import { Search, Sword, Book, Sparkles, X, ArrowUpDown } from "lucide-react";
 import type { ItemCategory, ItemInfo } from "../../types/encyclopedia";
 import { EmptyState } from "../common/EmptyState";
 
+export interface ItemJumpRequest {
+  itemName: string;
+  nonce: number;
+}
+
+type ItemSortBy = "bonus" | "level" | "id";
+
 interface ItemsPageProps {
   items: ItemInfo[];
   isMobile: boolean;
-  focusItemName?: string | null;
+  jumpRequest?: ItemJumpRequest | null;
 }
 
 const CATEGORIES: Array<{ id: "all" | ItemCategory; label: string }> = [
@@ -19,19 +26,19 @@ const CATEGORIES: Array<{ id: "all" | ItemCategory; label: string }> = [
   { id: "treasure", label: "赏赐珍宝" },
 ];
 
-export function ItemsPage({ items, isMobile, focusItemName }: ItemsPageProps) {
+export function ItemsPage({ items, isMobile, jumpRequest }: ItemsPageProps) {
   const [category, setCategory] = useState<"all" | ItemCategory>("all");
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(jumpRequest?.itemName ?? "");
   const [maxReqLevel, setMaxReqLevel] = useState<number>(40);
-  const [sortBy, setSortBy] = useState<"bonus" | "level" | "id">("bonus");
+  const [sortBy, setSortBy] = useState<ItemSortBy>("bonus");
   const [sortAsc, setSortAsc] = useState(false);
 
   useEffect(() => {
-    if (!focusItemName) return;
+    if (!jumpRequest?.itemName) return;
     setCategory("all");
     setMaxReqLevel(40);
-    setSearch(focusItemName);
-  }, [focusItemName]);
+    setSearch(jumpRequest.itemName);
+  }, [jumpRequest]);
 
   const counts = useMemo(() => {
     const map: Record<string, number> = { all: items.length };
@@ -81,16 +88,31 @@ export function ItemsPage({ items, isMobile, focusItemName }: ItemsPageProps) {
 
   const statBadges = (i: ItemInfo) => {
     const arr: Array<{ text: string; cls: string }> = [];
-    if (i.strBonus > 0) arr.push({ text: `武 +${i.strBonus}`, cls: "bg-cinnabar/28 text-cinnabar-bright" });
-    if (i.intBonus > 0) arr.push({ text: `智 +${i.intBonus}`, cls: "bg-military/28 text-military-bright" });
-    if (i.speedBonus > 0) arr.push({ text: `速 +${i.speedBonus}`, cls: "bg-jade/25 text-jade-bright" });
-    if (i.hpBonus > 0) arr.push({ text: `体 +${i.hpBonus}`, cls: "bg-jade/25 text-jade-bright" });
-    if (i.mpBonus > 0) arr.push({ text: `技 +${i.mpBonus}`, cls: "bg-gold/25 text-gold-bright" });
-    if (i.loyalBonus > 0) arr.push({ text: `忠 +${i.loyalBonus}`, cls: "bg-gold/25 text-gold-bright" });
-    if (i.description.includes("无法退兵无效")) {
-      arr.push({ text: "免无法退兵", cls: "bg-[#FFD700]/22 text-[#FFD700] border border-[#FFD700]/45" });
+    if (i.strBonus > 0)
+      arr.push({ text: `武 +${i.strBonus}`, cls: "bg-cinnabar/28 text-cinnabar-bright" });
+    if (i.intBonus > 0)
+      arr.push({ text: `智 +${i.intBonus}`, cls: "bg-military/28 text-military-bright" });
+    if (i.speedBonus > 0)
+      arr.push({ text: `速 +${i.speedBonus}`, cls: "bg-jade/25 text-jade-bright" });
+    if (i.hpBonus > 0)
+      arr.push({ text: `体 +${i.hpBonus}`, cls: "bg-jade/25 text-jade-bright" });
+    if (i.mpBonus > 0)
+      arr.push({ text: `技 +${i.mpBonus}`, cls: "bg-gold/25 text-gold-bright" });
+    if (i.loyalBonus > 0)
+      arr.push({ text: `忠 +${i.loyalBonus}`, cls: "bg-gold/25 text-gold-bright" });
+    if (i.description.includes("无法退兵无效") || i.specialEffect.includes("免疫无法退兵")) {
+      arr.push({
+        text: "免无法退兵",
+        cls: "bg-[#FFD700]/22 text-[#FFD700] border border-[#FFD700]/45",
+      });
     }
     return arr;
+  };
+
+  const handleSortChange = (val: string) => {
+    if (val === "bonus" || val === "level" || val === "id") {
+      setSortBy(val);
+    }
   };
 
   const resetFilters = () => {
@@ -147,6 +169,41 @@ export function ItemsPage({ items, isMobile, focusItemName }: ItemsPageProps) {
               </button>
             ))}
           </div>
+
+          {/* Mobile Level Cap & Sort Row */}
+          <div className="flex items-center justify-between gap-2 text-[11px] text-ink-secondary">
+            <label className="flex min-w-0 flex-1 items-center gap-2">
+              <span className="shrink-0">
+                等级 ≤ <strong className="font-mono text-gold-bright">{maxReqLevel}</strong>
+              </span>
+              <input
+                type="range"
+                min={1}
+                max={40}
+                value={maxReqLevel}
+                onChange={(e) => setMaxReqLevel(Number(e.target.value))}
+                className="min-w-0 flex-1"
+              />
+            </label>
+            <select
+              aria-label="排序方式"
+              value={sortBy}
+              onChange={(e) => handleSortChange(e.target.value)}
+              className="shrink-0 rounded-md border border-border-default bg-surface-card px-2 py-1 text-[11px] text-gold-bright"
+            >
+              <option value="bonus">按强度</option>
+              <option value="level">按等级</option>
+              <option value="id">按编号</option>
+            </select>
+            <button
+              type="button"
+              onClick={() => setSortAsc((v) => !v)}
+              aria-label="切换升降序"
+              className="shrink-0 rounded-md border border-border-default bg-surface-card px-2 py-1 text-[11px] text-ink-secondary"
+            >
+              {sortAsc ? "↑" : "↓"}
+            </button>
+          </div>
         </div>
 
         <div className="space-y-2.5 px-3 pt-3">
@@ -161,7 +218,12 @@ export function ItemsPage({ items, isMobile, focusItemName }: ItemsPageProps) {
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5">
-                    {legend && <Sparkles className="h-3.5 w-3.5 text-[#FFD700]" aria-hidden="true" />}
+                    {legend && (
+                      <Sparkles
+                        className="h-3.5 w-3.5 text-[#FFD700]"
+                        aria-hidden="true"
+                      />
+                    )}
                     <span className="font-serif-cn text-base font-bold text-ink-primary">
                       {item.name}
                     </span>
@@ -193,7 +255,7 @@ export function ItemsPage({ items, isMobile, focusItemName }: ItemsPageProps) {
           {filtered.length === 0 && (
             <EmptyState
               title="未寻得匹配宝物"
-              description="当前品类或搜索关键词下暂无结果。"
+              description="当前品类、等级上限或搜索关键词下暂无结果。"
               actionLabel="重置筛选"
               onAction={resetFilters}
             />
@@ -221,7 +283,8 @@ export function ItemsPage({ items, isMobile, focusItemName }: ItemsPageProps) {
                   : "border-border-subtle bg-surface-base text-ink-secondary hover:border-gold-dim hover:text-ink-primary"
               }`}
             >
-              {c.label} <span className="ml-0.5 font-mono opacity-75">{counts[c.id] ?? 0}</span>
+              {c.label}{" "}
+              <span className="ml-0.5 font-mono opacity-75">{counts[c.id] ?? 0}</span>
             </button>
           ))}
         </div>
@@ -253,7 +316,9 @@ export function ItemsPage({ items, isMobile, focusItemName }: ItemsPageProps) {
 
         <div className="flex items-center gap-2.5 text-xs text-ink-secondary">
           <label className="flex items-center gap-2">
-            <span>需求等级 ≤ <strong className="font-mono text-gold-bright">{maxReqLevel}</strong></span>
+            <span>
+              需求等级 ≤ <strong className="font-mono text-gold-bright">{maxReqLevel}</strong>
+            </span>
             <input
               type="range"
               min={1}
@@ -266,7 +331,7 @@ export function ItemsPage({ items, isMobile, focusItemName }: ItemsPageProps) {
           <select
             aria-label="排序方式"
             value={sortBy}
-            onChange={(e) => setSortBy(e.target.value as any)}
+            onChange={(e) => handleSortChange(e.target.value)}
             className="rounded-md border border-border-default bg-surface-base px-2.5 py-1.5 text-xs text-ink-primary"
           >
             <option value="bonus">按属性强度</option>
@@ -317,11 +382,20 @@ export function ItemsPage({ items, isMobile, focusItemName }: ItemsPageProps) {
                       <td className="py-2.5 pl-4 pr-2 font-serif-cn text-[14px] font-bold text-ink-primary whitespace-nowrap">
                         <span className="inline-flex items-center gap-1.5">
                           {item.category === "weapon" ? (
-                            <Sword className="h-3.5 w-3.5 text-cinnabar-bright" aria-hidden="true" />
+                            <Sword
+                              className="h-3.5 w-3.5 text-cinnabar-bright"
+                              aria-hidden="true"
+                            />
                           ) : item.category === "book" ? (
-                            <Book className="h-3.5 w-3.5 text-military-bright" aria-hidden="true" />
+                            <Book
+                              className="h-3.5 w-3.5 text-military-bright"
+                              aria-hidden="true"
+                            />
                           ) : legend ? (
-                            <Sparkles className="h-3.5 w-3.5 text-[#FFD700]" aria-hidden="true" />
+                            <Sparkles
+                              className="h-3.5 w-3.5 text-[#FFD700]"
+                              aria-hidden="true"
+                            />
                           ) : null}
                           {item.name}
                           {legend && (

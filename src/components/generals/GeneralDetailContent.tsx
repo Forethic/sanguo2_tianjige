@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { ShieldPlus, Users, Sparkles, Sword, ScrollText } from "lucide-react";
-import type { General } from "../../types/encyclopedia";
+import type { General, SkillCategory } from "../../types/encyclopedia";
 import { GeneralAvatar } from "../common/GeneralAvatar";
 import { PotentialPill, SealBadge } from "../common/SealBadge";
 import { StatBar } from "../common/StatBar";
@@ -10,7 +10,7 @@ interface GeneralDetailContentProps {
   general: General;
   allGenerals?: General[];
   compactRadar?: boolean;
-  onInspectSkill: (skillName: string) => void;
+  onInspectSkill: (skillName: string, category: SkillCategory) => void;
   onAddToSquad?: (general: General) => void;
 }
 
@@ -263,7 +263,7 @@ export function GeneralDetailContent({
 
                     <button
                       type="button"
-                      onClick={() => onInspectSkill(node.skillName)}
+                      onClick={() => onInspectSkill(node.skillName, node.category)}
                       title={`反查所有可习得「${node.skillName}」的武将`}
                       className="inline-flex shrink-0 items-center gap-1 rounded-md border border-border-default bg-surface-card px-2 py-1 text-[11px] font-medium text-gold-bright transition-colors hover:border-gold hover:bg-surface-active"
                     >

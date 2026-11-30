@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { RotateCcw, Sparkles } from "lucide-react";
 import {
   DEFAULT_GENERAL_FILTER,
@@ -11,7 +12,7 @@ export const GROWTH_STAGES = [
   "后期栋梁",
   "中坚主力",
   "中期停滞",
-  "早期绝学",
+  "早期封顶",
 ];
 export const CAPABILITY_TAGS = [
   "伏兵系",
@@ -32,52 +33,58 @@ export const CAPABILITY_TAGS = [
 
 export const FILTER_PRESETS: Array<{
   label: string;
-  apply: () => GeneralFilterQuery;
+  apply: (currentSearch?: string) => GeneralFilterQuery;
 }> = [
   {
     label: "SSS 顶配名将 (≥90分)",
-    apply: () => ({
+    apply: (search) => ({
       ...DEFAULT_GENERAL_FILTER,
+      search: search ?? "",
       minRating: 90,
       sortBy: "rating",
     }),
   },
   {
     label: "满槽16技全能神将",
-    apply: () => ({
+    apply: (search) => ({
       ...DEFAULT_GENERAL_FILTER,
+      search: search ?? "",
       minTotalSkills: 16,
       sortBy: "rating",
     }),
   },
   {
     label: "伏兵+技力永动机",
-    apply: () => ({
+    apply: (search) => ({
       ...DEFAULT_GENERAL_FILTER,
+      search: search ?? "",
       capabilityTags: ["伏兵系", "恢复技力"],
       matchAllTags: true,
     }),
   },
   {
     label: "无双猛将 (武≥95)",
-    apply: () => ({
+    apply: (search) => ({
       ...DEFAULT_GENERAL_FILTER,
+      search: search ?? "",
       minForce: 95,
       sortBy: "force",
     }),
   },
   {
     label: "顶级军师 (智≥92)",
-    apply: () => ({
+    apply: (search) => ({
       ...DEFAULT_GENERAL_FILTER,
+      search: search ?? "",
       minIntellect: 92,
       sortBy: "advisorSkill",
     }),
   },
   {
     label: "中期Lv.28断档避坑",
-    apply: () => ({
+    apply: (search) => ({
       ...DEFAULT_GENERAL_FILTER,
+      search: search ?? "",
       growthStages: ["中期停滞"],
       sortBy: "force",
     }),
@@ -112,6 +119,7 @@ export function GeneralFilterPanel({
   totalMatched,
   compact = false,
 }: GeneralFilterPanelProps) {
+  const idPrefix = useId();
   const toggleArr = (arr: string[], val: string) =>
     arr.includes(val) ? arr.filter((x) => x !== val) : [...arr, val];
 
@@ -148,7 +156,7 @@ export function GeneralFilterPanel({
             <button
               key={p.label}
               type="button"
-              onClick={() => onChange(p.apply())}
+              onClick={() => onChange(p.apply(query.search))}
               className="rounded-md border border-border-subtle bg-surface-panel px-2.5 py-1 text-[11px] font-medium text-ink-secondary transition-colors hover:border-gold hover:bg-surface-active hover:text-gold-bright"
             >
               {p.label}
@@ -160,13 +168,13 @@ export function GeneralFilterPanel({
       {/* Required Skill Name */}
       <div>
         <label
-          htmlFor="filter-required-skill"
+          htmlFor={`${idPrefix}-required-skill`}
           className="mb-1.5 block text-[11px] font-semibold text-ink-muted"
         >
           指定习得技能（如：鬼哭神号 / 伏兵班阵 / 恢复技力）
         </label>
         <input
-          id="filter-required-skill"
+          id={`${idPrefix}-required-skill`}
           type="text"
           value={query.requiredSkill ?? ""}
           onChange={(e) => onChange({ ...query, requiredSkill: e.target.value })}
@@ -239,9 +247,14 @@ export function GeneralFilterPanel({
       <div>
         <div className="mb-1.5 flex items-center justify-between">
           <span className="text-[11px] font-semibold text-ink-muted">核心技能标签</span>
-          <div className="inline-flex rounded-md border border-border-subtle bg-surface-base p-0.5 text-[10px]">
+          <div
+            role="group"
+            aria-label="标签逻辑模式"
+            className="inline-flex rounded-md border border-border-subtle bg-surface-base p-0.5 text-[10px]"
+          >
             <button
               type="button"
+              aria-pressed={query.matchAllTags}
               onClick={() => onChange({ ...query, matchAllTags: true })}
               className={`rounded px-1.5 py-0.5 font-medium ${
                 query.matchAllTags
@@ -253,6 +266,7 @@ export function GeneralFilterPanel({
             </button>
             <button
               type="button"
+              aria-pressed={!query.matchAllTags}
               onClick={() => onChange({ ...query, matchAllTags: false })}
               className={`rounded px-1.5 py-0.5 font-medium ${
                 !query.matchAllTags
@@ -325,13 +339,15 @@ export function GeneralFilterPanel({
       <div className="space-y-3 rounded-lg border border-border-subtle bg-surface-base/90 p-3">
         <div>
           <div className="mb-1 flex justify-between text-[11px]">
-            <label htmlFor="slider-force" className="text-ink-secondary">最低武力</label>
+            <label htmlFor={`${idPrefix}-force`} className="text-ink-secondary">
+              最低武力
+            </label>
             <span className="font-mono font-bold text-cinnabar-bright">
               ≥ {query.minForce ?? 0}
             </span>
           </div>
           <input
-            id="slider-force"
+            id={`${idPrefix}-force`}
             type="range"
             min={0}
             max={100}
@@ -343,13 +359,15 @@ export function GeneralFilterPanel({
 
         <div>
           <div className="mb-1 flex justify-between text-[11px]">
-            <label htmlFor="slider-int" className="text-ink-secondary">最低智力</label>
+            <label htmlFor={`${idPrefix}-int`} className="text-ink-secondary">
+              最低智力
+            </label>
             <span className="font-mono font-bold text-military-bright">
               ≥ {query.minIntellect ?? 0}
             </span>
           </div>
           <input
-            id="slider-int"
+            id={`${idPrefix}-int`}
             type="range"
             min={0}
             max={100}
@@ -363,13 +381,15 @@ export function GeneralFilterPanel({
 
         <div>
           <div className="mb-1 flex justify-between text-[11px]">
-            <label htmlFor="slider-lv" className="text-ink-secondary">最高习技等级</label>
+            <label htmlFor={`${idPrefix}-lv`} className="text-ink-secondary">
+              最高习技等级
+            </label>
             <span className="font-mono font-bold text-gold-bright">
               ≥ Lv.{query.minMaxSkillLevel ?? 1}
             </span>
           </div>
           <input
-            id="slider-lv"
+            id={`${idPrefix}-lv`}
             type="range"
             min={1}
             max={40}
@@ -383,13 +403,15 @@ export function GeneralFilterPanel({
 
         <div>
           <div className="mb-1 flex justify-between text-[11px]">
-            <label htmlFor="slider-skills" className="text-ink-secondary">最低可学技能数</label>
+            <label htmlFor={`${idPrefix}-skills`} className="text-ink-secondary">
+              最低可学技能数
+            </label>
             <span className="font-mono font-bold text-jade-bright">
               ≥ {query.minTotalSkills ?? 1} 技 (满16)
             </span>
           </div>
           <input
-            id="slider-skills"
+            id={`${idPrefix}-skills`}
             type="range"
             min={1}
             max={16}
@@ -403,13 +425,15 @@ export function GeneralFilterPanel({
 
         <div>
           <div className="mb-1 flex justify-between text-[11px]">
-            <label htmlFor="slider-rating" className="text-ink-secondary">最低六维总评</label>
+            <label htmlFor={`${idPrefix}-rating`} className="text-ink-secondary">
+              最低六维总评
+            </label>
             <span className="font-mono font-bold text-[#FFD700]">
               ≥ {query.minRating ?? 0} 分
             </span>
           </div>
           <input
-            id="slider-rating"
+            id={`${idPrefix}-rating`}
             type="range"
             min={0}
             max={99}

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { GitCompareArrows, X } from "lucide-react";
 import type { General } from "../../types/encyclopedia";
 
@@ -38,6 +38,10 @@ export function GeneralRadarChart({
   onSelectCompare,
   compact = false,
 }: GeneralRadarChartProps) {
+  const uid = useId();
+  const primaryGradId = `${uid}-radarPrimary`;
+  const compareGradId = `${uid}-radarCompare`;
+
   const [hoveredAxis, setHoveredAxis] = useState<number | null>(null);
   const [compareOpen, setCompareOpen] = useState(false);
   const [compareSearch, setCompareSearch] = useState("");
@@ -79,7 +83,18 @@ export function GeneralRadarChart({
     const q = compareSearch.trim().toLowerCase();
     const list = allGenerals.filter((g) => g.id !== general.id);
     if (!q) {
-      const quick = ["关羽", "吕布", "诸葛亮", "司马懿", "周瑜", "姜维", "赵云", "太史慈", "张辽", "曹操"];
+      const quick = [
+        "关羽",
+        "吕布",
+        "诸葛亮",
+        "司马懿",
+        "周瑜",
+        "姜维",
+        "赵云",
+        "太史慈",
+        "张辽",
+        "曹操",
+      ];
       return list
         .filter((g) => quick.includes(g.name))
         .sort((a, b) => b.rating.overallScore - a.rating.overallScore)
@@ -89,7 +104,8 @@ export function GeneralRadarChart({
       .filter(
         (g) =>
           g.name.toLowerCase().includes(q) ||
-          g.pinyin.toLowerCase().includes(q)
+          g.pinyin.toLowerCase().includes(q) ||
+          g.traditionalName.toLowerCase().includes(q)
       )
       .slice(0, 8);
   }, [compareOpen, compareSearch, allGenerals, general.id]);
@@ -124,9 +140,19 @@ export function GeneralRadarChart({
               </span>
             </div>
             <div className="mt-0.5 text-[11px] text-ink-secondary">
-              武技 <strong className="font-mono text-cinnabar-bright">{general.rating.generalSkillCount}/8</strong>
-              {" · "}军技 <strong className="font-mono text-military-bright">{general.rating.advisorSkillCount}/8</strong>
-              {" · "}共 <strong className="font-mono text-gold-bright">{general.rating.totalSkillCount}/16</strong> 技
+              武技{" "}
+              <strong className="font-mono text-cinnabar-bright">
+                {general.rating.generalSkillCount}/8
+              </strong>
+              {" · "}军技{" "}
+              <strong className="font-mono text-military-bright">
+                {general.rating.advisorSkillCount}/8
+              </strong>
+              {" · "}共{" "}
+              <strong className="font-mono text-gold-bright">
+                {general.rating.totalSkillCount}/16
+              </strong>{" "}
+              技
             </div>
           </div>
         </div>
@@ -174,22 +200,31 @@ export function GeneralRadarChart({
             placeholder="输入对比名将姓名或拼音（如 lb、zgl、zy）..."
             className="w-full rounded border border-border-default bg-surface-panel px-2.5 py-1 text-xs text-ink-primary placeholder-ink-muted focus:border-gold focus:outline-none"
           />
-          <div className="flex flex-wrap gap-1.5">
-            {compareCandidates.map((c) => (
-              <button
-                key={c.id}
-                type="button"
-                onClick={() => {
-                  onSelectCompare(c);
-                  setCompareOpen(false);
-                  setCompareSearch("");
-                }}
-                className="rounded border border-border-subtle bg-surface-card px-2 py-1 text-[11px] text-ink-primary hover:border-military hover:bg-military/25"
-              >
-                {c.name} <span className="font-mono text-gold-bright">{c.rating.overallScore}</span>
-              </button>
-            ))}
-          </div>
+          {compareCandidates.length > 0 ? (
+            <div className="flex flex-wrap gap-1.5">
+              {compareCandidates.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => {
+                    onSelectCompare(c);
+                    setCompareOpen(false);
+                    setCompareSearch("");
+                  }}
+                  className="rounded border border-border-subtle bg-surface-card px-2 py-1 text-[11px] text-ink-primary hover:border-military hover:bg-military/25"
+                >
+                  {c.name}{" "}
+                  <span className="font-mono text-gold-bright">
+                    {c.rating.overallScore}
+                  </span>
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className="py-1 text-center text-[11px] text-ink-muted">
+              未找到匹配「{compareSearch}」的对比名将
+            </div>
+          )}
         </div>
       )}
 
@@ -197,16 +232,20 @@ export function GeneralRadarChart({
       <div className="flex flex-col items-center">
         <svg
           viewBox="0 0 300 284"
-          className={compact ? "h-[228px] w-full max-w-[270px]" : "h-[248px] w-full max-w-[295px]"}
+          className={
+            compact
+              ? "h-[228px] w-full max-w-[270px]"
+              : "h-[248px] w-full max-w-[295px]"
+          }
           role="img"
           aria-label={`${general.name}六维评分雷达图`}
         >
           <defs>
-            <linearGradient id="radarFillPrimary" x1="0%" y1="0%" x2="100%" y2="100%">
+            <linearGradient id={primaryGradId} x1="0%" y1="0%" x2="100%" y2="100%">
               <stop offset="0%" stopColor="#E8C982" stopOpacity="0.46" />
               <stop offset="100%" stopColor="#B5382B" stopOpacity="0.34" />
             </linearGradient>
-            <linearGradient id="radarFillCompare" x1="0%" y1="0%" x2="100%" y2="100%">
+            <linearGradient id={compareGradId} x1="0%" y1="0%" x2="100%" y2="100%">
               <stop offset="0%" stopColor="#8CC8F7" stopOpacity="0.28" />
               <stop offset="100%" stopColor="#3576AD" stopOpacity="0.22" />
             </linearGradient>
@@ -246,10 +285,18 @@ export function GeneralRadarChart({
           })}
 
           {/* Scale Reference Labels (50 / 100) */}
-          <text x={cx + 3} y={cy - maxR * 0.5 + 3} className="fill-[#7A6F60] font-mono text-[8.5px]">
+          <text
+            x={cx + 3}
+            y={cy - maxR * 0.5 + 3}
+            className="fill-[#9A8E7D] font-mono text-[8.5px]"
+          >
             50
           </text>
-          <text x={cx + 3} y={cy - maxR + 9} className="fill-[#8E8170] font-mono text-[8.5px]">
+          <text
+            x={cx + 3}
+            y={cy - maxR + 9}
+            className="fill-[#A89B87] font-mono text-[8.5px]"
+          >
             100
           </text>
 
@@ -257,7 +304,7 @@ export function GeneralRadarChart({
           {comparePolygon && (
             <polygon
               points={comparePolygon}
-              fill="url(#radarFillCompare)"
+              fill={`url(#${compareGradId})`}
               stroke="#6FB8F0"
               strokeWidth={1.8}
               strokeDasharray="4 2.5"
@@ -267,7 +314,7 @@ export function GeneralRadarChart({
           {/* Primary Polygon */}
           <polygon
             points={primaryPolygon}
-            fill="url(#radarFillPrimary)"
+            fill={`url(#${primaryGradId})`}
             stroke="#E8C982"
             strokeWidth={2}
             strokeLinejoin="round"
@@ -302,7 +349,7 @@ export function GeneralRadarChart({
             />
           ))}
 
-          {/* Axis Labels + Live Scores */}
+          {/* Axis Labels + Live Scores (keyboard accessible) */}
           {AXES.map((ax, i) => {
             const labelPos = pointAt(i, 1.24);
             const val = general.rating[ax.key];
@@ -310,9 +357,20 @@ export function GeneralRadarChart({
             return (
               <g
                 key={`lbl-${ax.key}`}
+                role="button"
+                tabIndex={0}
+                aria-label={`${ax.label} ${val} 分：${ax.shortHint}`}
                 onMouseEnter={() => setHoveredAxis(i)}
                 onMouseLeave={() => setHoveredAxis(null)}
-                className="cursor-pointer"
+                onFocus={() => setHoveredAxis(i)}
+                onBlur={() => setHoveredAxis(null)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    setHoveredAxis((prev) => (prev === i ? null : i));
+                  }
+                }}
+                className="cursor-pointer outline-none"
               >
                 <text
                   x={labelPos.x}
@@ -361,12 +419,16 @@ export function GeneralRadarChart({
           const val = general.rating[ax.key];
           const delta = compareGeneral ? val - compareGeneral.rating[ax.key] : null;
           return (
-            <div
+            <button
               key={ax.key}
+              type="button"
               onMouseEnter={() => setHoveredAxis(i)}
               onMouseLeave={() => setHoveredAxis(null)}
+              onFocus={() => setHoveredAxis(i)}
+              onBlur={() => setHoveredAxis(null)}
+              onClick={() => setHoveredAxis((prev) => (prev === i ? null : i))}
               title={ax.shortHint}
-              className={`rounded-lg border px-2 py-1.5 transition-colors ${
+              className={`rounded-lg border px-2 py-1.5 text-left transition-colors ${
                 hoveredAxis === i
                   ? "border-gold bg-surface-active"
                   : "border-border-subtle bg-surface-base/90"
@@ -393,7 +455,7 @@ export function GeneralRadarChart({
                   />
                 </div>
               </div>
-            </div>
+            </button>
           );
         })}
       </div>
