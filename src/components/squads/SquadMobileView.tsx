@@ -1,6 +1,6 @@
 import { useId } from "react";
 import { createPortal } from "react-dom";
-import { Plus, Trash2, Copy, RotateCcw, UserPlus } from "lucide-react";
+import { Plus, Trash2, Copy, RotateCcw, UserPlus, Wand2 } from "lucide-react";
 import type {
   FormationInfo,
   General,
@@ -12,7 +12,12 @@ import { EmptyState } from "../common/EmptyState";
 import { useMobilePortalContainer } from "../common/PortalContext";
 import { ThemedSelect } from "../common/ThemedSelect";
 import { SynergyCard, SynergyRing } from "./SynergyCard";
-import { SquadMemberCard, type EquipField } from "./SquadMemberCard";
+import {
+  SLOT_NUMERALS,
+  SLOT_ROLES,
+  SquadMemberCard,
+  type EquipField,
+} from "./SquadMemberCard";
 import { RecruitPoolPanel } from "./RecruitPoolPanel";
 
 interface SquadMobileViewProps {
@@ -24,6 +29,8 @@ interface SquadMobileViewProps {
   books: ItemInfo[];
   formations: FormationInfo[];
   memberIds: Set<number>;
+  equippedOwners: Map<number, string>;
+  recruitTag: string;
   nameDraft: string;
   notesDraft: string;
   isSimulatedFrame: boolean;
@@ -32,10 +39,14 @@ interface SquadMobileViewProps {
   onSelectSquad: (id: string) => void;
   onCreateSquad: () => void;
   onDuplicateSquad: () => void;
+  onAutoEquip: () => void;
   onRequestDeleteSquad: (id: string) => void;
   onRequestResetDefaults: () => void;
   onSetRecruitOpen: (open: boolean) => void;
+  onSetRecruitTag: (tag: string) => void;
+  onFilterByGapTag: (tag: string) => void;
   onSetEquipGeneralId: (id: number | null) => void;
+  onInspectGeneral: (general: General) => void;
   onCompositionStart: () => void;
   onNameCompositionEnd: (val: string) => void;
   onNotesCompositionEnd: (val: string) => void;
@@ -59,6 +70,8 @@ export function SquadMobileView({
   books,
   formations,
   memberIds,
+  equippedOwners,
+  recruitTag,
   nameDraft,
   notesDraft,
   isSimulatedFrame,
@@ -67,10 +80,14 @@ export function SquadMobileView({
   onSelectSquad,
   onCreateSquad,
   onDuplicateSquad,
+  onAutoEquip,
   onRequestDeleteSquad,
   onRequestResetDefaults,
   onSetRecruitOpen,
+  onSetRecruitTag,
+  onFilterByGapTag,
   onSetEquipGeneralId,
+  onInspectGeneral,
   onCompositionStart,
   onNameCompositionEnd,
   onNotesCompositionEnd,
@@ -108,6 +125,10 @@ export function SquadMobileView({
       </button>
     </div>
   );
+
+  const emptySlotCount = activeAnalysis
+    ? Math.max(0, 5 - activeAnalysis.members.length)
+    : 0;
 
   return (
     <div className="flex flex-col pb-24">
@@ -222,11 +243,32 @@ export function SquadMobileView({
               className="w-full rounded-md border border-border-subtle bg-surface-base/90 px-2.5 py-1.5 text-xs text-ink-secondary placeholder-ink-muted focus:border-gold focus:outline-none"
             />
 
-            <SynergyCard analysis={activeAnalysis} compact />
+            <SynergyCard
+              analysis={activeAnalysis}
+              compact
+              activeRecruitTag={recruitTag}
+              onFilterRecruitByTag={onFilterByGapTag}
+            />
           </div>
 
-          {/* 5-Slot Members */}
+          {/* 5-Slot Tactical Deck */}
           <div className="space-y-2.5">
+            <div className="flex items-center justify-between px-0.5">
+              <span className="font-serif-cn text-sm font-bold text-gold-bright">
+                五将阵位 ({activeAnalysis.members.length}/5)
+              </span>
+              {activeAnalysis.members.length > 0 && (
+                <button
+                  type="button"
+                  onClick={onAutoEquip}
+                  className="inline-flex items-center gap-1 rounded-md border border-gold/55 bg-surface-active px-2.5 py-1 text-[11px] font-semibold text-gold-bright active:scale-95"
+                >
+                  <Wand2 className="h-3 w-3" aria-hidden="true" />
+                  一键智能配装
+                </button>
+              )}
+            </div>
+
             {activeAnalysis.members.map((m, idx) => (
               <SquadMemberCard
                 key={m.general.id}
@@ -238,6 +280,8 @@ export function SquadMobileView({
                 weapons={weapons}
                 horses={horses}
                 books={books}
+                equippedOwners={equippedOwners}
+                onInspectGeneral={onInspectGeneral}
                 onSetLeader={onSetLeader}
                 onMove={onMoveMember}
                 onRemove={onRemoveMember}
@@ -246,12 +290,31 @@ export function SquadMobileView({
               />
             ))}
 
-            {activeAnalysis.members.length === 0 && (
-              <EmptyState
-                title="编队尚虚席以待"
-                description="点击右下角按钮，按拼音或神技标签征召最多 5 名武将。"
-              />
-            )}
+            {/* Interactive Empty Tactical Slots */}
+            {Array.from({ length: emptySlotCount }).map((_, offset) => {
+              const slotIdx = activeAnalysis.members.length + offset;
+              return (
+                <button
+                  key={`empty-${slotIdx}`}
+                  type="button"
+                  onClick={() => onSetRecruitOpen(true)}
+                  className="flex w-full items-center gap-3 rounded-xl border border-dashed border-border-default bg-surface-base/60 p-3 text-left transition-colors active:border-gold active:bg-surface-panel"
+                >
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded border border-border-default bg-surface-card font-serif-cn text-xs font-bold text-ink-muted">
+                    {SLOT_NUMERALS[slotIdx] ?? slotIdx + 1}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-xs font-semibold text-ink-secondary">
+                      {SLOT_ROLES[slotIdx] ?? "空阵位"} · 虚位以待
+                    </div>
+                    <div className="text-[11px] text-ink-muted">
+                      点击征召名将补入此阵位
+                    </div>
+                  </div>
+                  <Plus className="h-4 w-4 text-gold" aria-hidden="true" />
+                </button>
+              );
+            })}
           </div>
 
           <div className="flex gap-2 pt-2">
@@ -280,7 +343,6 @@ export function SquadMobileView({
         />
       )}
 
-      {/* Portal FAB to phone frame root when simulated so scrolling <main> never moves it */}
       {isSimulatedFrame && portalContainer
         ? createPortal(fabElement, portalContainer)
         : fabElement}
@@ -289,13 +351,16 @@ export function SquadMobileView({
         open={recruitOpen}
         onClose={() => onSetRecruitOpen(false)}
         title="征召名将入队"
-        subtitle={`已编入 ${activeAnalysis?.members.length ?? 0}/5 位武将`}
+        subtitle={`已编入 ${activeAnalysis?.members.length ?? 0}/5 位武将 · 点击头像查详情`}
         contained={isSimulatedFrame}
       >
         <RecruitPoolPanel
           generals={generals}
           memberIds={memberIds}
           isSquadFull={(activeAnalysis?.squad.members.length ?? 0) >= 5}
+          selectedTag={recruitTag}
+          onTagChange={onSetRecruitTag}
+          onInspectGeneral={onInspectGeneral}
           onToggleMember={onToggleMember}
         />
       </BottomSheet>
@@ -320,7 +385,9 @@ export function SquadMobileView({
                 id={`${equipIdPrefix}-weapon`}
                 ariaLabel="佩带武器"
                 size="md"
-                value={equipSlot.slot.weaponId != null ? String(equipSlot.slot.weaponId) : ""}
+                value={
+                  equipSlot.slot.weaponId != null ? String(equipSlot.slot.weaponId) : ""
+                }
                 options={[
                   { value: "", label: "无武器" },
                   ...weapons.map((w) => ({
@@ -348,7 +415,9 @@ export function SquadMobileView({
                 id={`${equipIdPrefix}-horse`}
                 ariaLabel="坐骑宝马"
                 size="md"
-                value={equipSlot.slot.horseId != null ? String(equipSlot.slot.horseId) : ""}
+                value={
+                  equipSlot.slot.horseId != null ? String(equipSlot.slot.horseId) : ""
+                }
                 options={[
                   { value: "", label: "无坐骑" },
                   ...horses.map((h) => ({

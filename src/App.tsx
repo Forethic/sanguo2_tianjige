@@ -408,6 +408,9 @@ export function App() {
           onSaveSquad={handleSaveSquad}
           onDeleteSquad={handleDeleteSquad}
           onResetDefaults={handleResetDefaultSquads}
+          onJumpToGeneral={(generalId) =>
+            handleGlobalNavigate({ tab: "generals", generalId })
+          }
           generals={data.generals}
           items={data.items}
           formations={data.formations}
