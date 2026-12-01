@@ -97,11 +97,11 @@ export function App() {
 
   const layout = usePlatformLayout(data?.platform ?? "desktop");
 
-  const loadBootstrap = useCallback(() => {
+  const loadBootstrap = useCallback((forceRefresh = false) => {
     setBootstrapError(null);
     let active = true;
     tianjigeApi
-      .getBootstrapData()
+      .getBootstrapData(forceRefresh)
       .then((snap) => {
         if (!active) return;
         setData(snap);
@@ -118,7 +118,26 @@ export function App() {
     };
   }, []);
 
-  useEffect(() => loadBootstrap(), [loadBootstrap]);
+  useEffect(() => loadBootstrap(false), [loadBootstrap]);
+
+  // Reveal desktop Tauri window only after the first real UI frame is painted
+  const windowShownRef = useRef(false);
+  useEffect(() => {
+    if (windowShownRef.current || (!data && !bootstrapError)) return;
+    let raf2 = 0;
+    const raf1 = window.requestAnimationFrame(() => {
+      raf2 = window.requestAnimationFrame(() => {
+        if (!windowShownRef.current) {
+          windowShownRef.current = true;
+          void tianjigeApi.showMainWindow();
+        }
+      });
+    });
+    return () => {
+      window.cancelAnimationFrame(raf1);
+      if (raf2) window.cancelAnimationFrame(raf2);
+    };
+  }, [data, bootstrapError]);
 
   // Global Ctrl+K / Cmd+K shortcut for Command Palette
   useEffect(() => {
@@ -329,7 +348,7 @@ export function App() {
           </p>
           <button
             type="button"
-            onClick={() => loadBootstrap()}
+            onClick={() => loadBootstrap(true)}
             className="btn-cinnabar inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-bold"
           >
             <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />

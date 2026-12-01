@@ -12,6 +12,9 @@ export default defineConfig({
       "@": path.resolve(__dirname, "./src"),
     },
   },
+  optimizeDeps: {
+    include: ["react", "react-dom", "lucide-react", "@tauri-apps/api/core"],
+  },
   clearScreen: false,
   server: {
     port: 1420,

@@ -126,6 +126,17 @@ fn reset_default_squads(state: State<'_, AppState>) -> Result<Vec<SquadAnalysis>
     mgr.reset_defaults(&state.repo)
 }
 
+#[tauri::command]
+fn show_main_window(window: tauri::WebviewWindow) {
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    {
+        let _ = window.show();
+        let _ = window.set_focus();
+    }
+    #[cfg(any(target_os = "android", target_os = "ios"))]
+    let _ = window;
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -137,6 +148,19 @@ pub fn run() {
                 repo,
                 squad_manager: Mutex::new(squad_manager),
             });
+
+            // Safety net: ensure window is always revealed even if frontend fails early
+            #[cfg(not(any(target_os = "android", target_os = "ios")))]
+            if let Some(win) = app.get_webview_window("main") {
+                std::thread::spawn(move || {
+                    std::thread::sleep(std::time::Duration::from_millis(2500));
+                    if !win.is_visible().unwrap_or(true) {
+                        let _ = win.show();
+                        let _ = win.set_focus();
+                    }
+                });
+            }
+
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -147,6 +171,7 @@ pub fn run() {
             save_squad,
             delete_squad,
             reset_default_squads,
+            show_main_window,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Tianjige Tauri application");

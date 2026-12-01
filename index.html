@@ -8,9 +8,59 @@
     />
     <meta name="theme-color" content="#191410" />
     <title>群英策·天机阁 — 三国群英传2百科与编队</title>
+    <style>
+      html, body, #root {
+        height: 100%;
+        margin: 0;
+        background: #191410;
+        color: #f2e6cf;
+      }
+      .boot-splash {
+        display: flex;
+        height: 100%;
+        width: 100%;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        background: radial-gradient(ellipse 75% 50% at 50% 0%, rgba(200,163,85,0.11), transparent 65%), #191410;
+        font-family: "STKaiti", "KaiTi", "Microsoft YaHei", serif;
+      }
+      .boot-seal {
+        display: flex;
+        height: 54px;
+        width: 54px;
+        align-items: center;
+        justify-content: center;
+        border-radius: 7px;
+        border: 1.5px solid rgba(236, 208, 139, 0.7);
+        background: linear-gradient(145deg, #b83a2d 0%, #862218 100%);
+        color: #faf0dc;
+        font-size: 28px;
+        font-weight: 700;
+        box-shadow: 0 6px 20px rgba(166, 52, 40, 0.4);
+      }
+      .boot-title {
+        font-size: 20px;
+        font-weight: 700;
+        letter-spacing: 0.18em;
+        color: #ecd08b;
+      }
+      .boot-sub {
+        font-family: "Microsoft YaHei", sans-serif;
+        font-size: 12px;
+        color: #aba08d;
+      }
+    </style>
   </head>
   <body class="bg-[#191410] text-[#F2E6CF] antialiased selection:bg-[#B5382B]/50 selection:text-[#F2E6CF]">
-    <div id="root"></div>
+    <div id="root">
+      <div class="boot-splash">
+        <div class="boot-seal">天</div>
+        <div class="boot-title">群英策·天机阁</div>
+        <div class="boot-sub">正在展开三国群英典籍...</div>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

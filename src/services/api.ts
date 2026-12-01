@@ -21,12 +21,32 @@ function getFallback() {
   return fallbackPromise.then((m) => m.webFallbackApi);
 }
 
+async function fetchBootstrapFresh(): Promise<EncyclopediaSnapshot> {
+  if (isTauriRuntime()) {
+    return invoke<EncyclopediaSnapshot>("get_bootstrap_data");
+  }
+  return (await getFallback()).getBootstrapData();
+}
+
+// Kick off bootstrap IPC immediately at module-load time (in parallel with React boot)
+let prefetchedBootstrap: Promise<EncyclopediaSnapshot> | null =
+  typeof window !== "undefined" ? fetchBootstrapFresh() : null;
+
 export const tianjigeApi = {
-  async getBootstrapData(): Promise<EncyclopediaSnapshot> {
-    if (isTauriRuntime()) {
-      return invoke<EncyclopediaSnapshot>("get_bootstrap_data");
+  async getBootstrapData(forceRefresh = false): Promise<EncyclopediaSnapshot> {
+    if (forceRefresh || !prefetchedBootstrap) {
+      prefetchedBootstrap = fetchBootstrapFresh().catch((err) => {
+        prefetchedBootstrap = null;
+        throw err;
+      });
     }
-    return (await getFallback()).getBootstrapData();
+    return prefetchedBootstrap;
+  },
+
+  async showMainWindow(): Promise<void> {
+    if (isTauriRuntime()) {
+      await invoke("show_main_window").catch(() => {});
+    }
   },
 
   async queryGenerals(query: GeneralFilterQuery): Promise<General[]> {
