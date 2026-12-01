@@ -20,6 +20,7 @@ import { usePlatformLayout } from "./hooks/usePlatformLayout";
 import { DesktopShell } from "./components/shell/DesktopShell";
 import { MobileShell } from "./components/shell/MobileShell";
 import { GeneralsPage } from "./components/generals/GeneralsPage";
+import { useMobileRootBackGuard } from "./components/common/modalStack";
 import type { GlobalJumpTarget } from "./components/common/CommandPalette";
 
 // Code-split secondary tabs & command palette to minimize initial startup parse/eval
@@ -170,6 +171,21 @@ export function App() {
       toastTimerRef.current = null;
     }, 2400);
   }, []);
+
+  // Android/mobile root back-swipe guard:
+  // - If on a secondary tab (skills/tactics/items/squads), return to generals tab & re-arm
+  // - If on root generals tab, show toast and open a 2s native-exit window for a second swipe
+  useMobileRootBackGuard(
+    layout.isMobile && !layout.isSimulatedMobileFrame,
+    () => {
+      if (activeTab !== "generals") {
+        setActiveTab("generals");
+        return "rearm";
+      }
+      showToast("再滑一次返回退出天机阁");
+      return "exit-window";
+    }
+  );
 
   const handleGlobalNavigate = useCallback((target: GlobalJumpTarget) => {
     const nonce = ++jumpNonceRef.current;

@@ -1,4 +1,4 @@
-name: Release Desktop & Mobile (Tauri v2)
+name: Release Desktop & Android (Tauri v2)
 
 on:
   push:
@@ -9,7 +9,7 @@ on:
       tag:
         description: "Release tag name (used only on manual dispatch)"
         required: false
-        default: "v1.2"
+        default: "v1.3"
 
 permissions:
   contents: write
@@ -211,7 +211,7 @@ jobs:
           ANDROID_KEY_PASS: ${{ secrets.ANDROID_KEY_PASS }}
         run: |
           mkdir -p staged
-          TAG="${GITHUB_REF_NAME:-${{ inputs.tag || 'v1.2' }}}"
+          TAG="${GITHUB_REF_NAME:-${{ inputs.tag || 'v1.3' }}}"
           RAW_APK=$(find src-tauri/gen/android/app/build/outputs/apk -name "*.apk" | head -n 1)
           echo "Built APK: $RAW_APK"
           BUILD_TOOLS=$(ls -d "${ANDROID_HOME}"/build-tools/* | sort -V | tail -n 1)
@@ -253,141 +253,9 @@ jobs:
           path: staged/*.apk
           if-no-files-found: error
 
-  build-ios:
-    name: Mobile (iOS & iPadOS Unsigned IPA)
-    needs: quality-gate
-    runs-on: macos-latest
-    continue-on-error: true
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-          cache: npm
-
-      - name: Setup Rust iOS/iPadOS target
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-apple-ios
-
-      - uses: swatinem/rust-cache@v2
-        with:
-          workspaces: "./src-tauri -> target"
-
-      - name: Install npm dependencies & build frontend
-        run: |
-          npm ci
-          npm run build
-
-      - name: Initialize Tauri iOS/iPadOS project
-        run: npx tauri ios init --ci --skip-targets-install
-
-      - name: Prebuild Rust iOS/iPadOS static library & bundle assets
-        run: |
-          cargo build --manifest-path src-tauri/Cargo.toml --target aarch64-apple-ios --release --lib
-          mkdir -p src-tauri/gen/apple/Externals/arm64/release src-tauri/gen/apple/assets
-          LIB_SRC="src-tauri/target/aarch64-apple-ios/release/libsanguo2_tianjige_lib.a"
-          cp "$LIB_SRC" src-tauri/gen/apple/Externals/arm64/release/libapp.a
-          cp "$LIB_SRC" src-tauri/gen/apple/Externals/arm64/release/libsanguo2_tianjige_lib.a
-          cp -R dist/* src-tauri/gen/apple/assets/
-          ls -lh src-tauri/gen/apple/Externals/arm64/release/
-
-      - name: Patch Xcode project for universal iPhone+iPad unsigned build
-        run: |
-          python3 - <<'PY'
-          import glob, re
-
-          # Match PBX double-quoted string properly handling backslash escapes (\")
-          SHELL_SCRIPT_RE = re.compile(r'shellScript = "((?:\\.|[^"\\])*)";')
-          patched_scripts = 0
-
-          for pbx in glob.glob("src-tauri/gen/apple/*.xcodeproj/project.pbxproj"):
-              with open(pbx, "r", encoding="utf-8") as f:
-                  text = f.read()
-
-              def replace_script(m):
-                  nonlocal patched_scripts
-                  body = m.group(1)
-                  if "xcode-script" in body or "tauri" in body:
-                      patched_scripts += 1
-                      print(f"Replacing Tauri build script phase: {body[:120]}...")
-                      return 'shellScript = "echo Using prebuilt Rust iOS static library\\n";'
-                  return m.group(0)
-
-              text = SHELL_SCRIPT_RE.sub(replace_script, text)
-
-              # Ensure Universal iPhone (1) + iPad (2) native layout support
-              if "TARGETED_DEVICE_FAMILY" in text:
-                  text = re.sub(
-                      r'TARGETED_DEVICE_FAMILY = [^;]+;',
-                      'TARGETED_DEVICE_FAMILY = "1,2";',
-                      text,
-                  )
-              else:
-                  text = text.replace(
-                      "buildSettings = {",
-                      'buildSettings = {\n\t\t\t\tTARGETED_DEVICE_FAMILY = "1,2";',
-                  )
-
-              # Log linked libs & search paths for diagnostics
-              for line in text.splitlines():
-                  if any(k in line for k in ("LIBRARY_SEARCH_PATHS", "OTHER_LDFLAGS", "libapp", "sanguo2_tianjige")):
-                      print("  PBX:", line.strip()[:140])
-
-              with open(pbx, "w", encoding="utf-8") as f:
-                  f.write(text)
-              print(f"Patched {pbx} (replaced {patched_scripts} Tauri script phases)")
-
-          assert patched_scripts > 0, "Expected at least 1 Tauri xcode-script phase in project.pbxproj!"
-          PY
-
-      - name: Build unsigned Universal iOS/iPadOS app & package IPA
-        run: |
-          mkdir -p staged Payload
-          TAG="${GITHUB_REF_NAME:-${{ inputs.tag || 'v1.2' }}}"
-          XCODEPROJ=$(find src-tauri/gen/apple -maxdepth 2 -name "*.xcodeproj" | head -n 1)
-          SCHEME=$(xcodebuild -list -project "$XCODEPROJ" | awk '/Schemes:/{f=1;next} f && NF{print $1}' | grep -i 'iOS' | head -n 1)
-          if [ -z "$SCHEME" ]; then
-            SCHEME=$(xcodebuild -list -project "$XCODEPROJ" | awk '/Schemes:/{f=1;next} f && NF{print $1; exit}')
-          fi
-          CONFIG=$(xcodebuild -list -project "$XCODEPROJ" | awk '/Build Configurations:/{f=1;next} f && /^[[:space:]]*$/{exit} f{print $1}' | grep -i '^release$' | head -n 1)
-          CONFIG="${CONFIG:-release}"
-          echo "Project: $XCODEPROJ | Scheme: $SCHEME | Config: $CONFIG"
-          xcodebuild -project "$XCODEPROJ" \
-            -scheme "$SCHEME" \
-            -configuration "$CONFIG" \
-            -sdk iphoneos \
-            -destination "generic/platform=iOS" \
-            ARCHS=arm64 \
-            ONLY_ACTIVE_ARCH=NO \
-            TARGETED_DEVICE_FAMILY="1,2" \
-            CODE_SIGNING_ALLOWED=NO \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_STYLE=Manual \
-            CODE_SIGN_IDENTITY="" \
-            DEVELOPMENT_TEAM="" \
-            PROVISIONING_PROFILE_SPECIFIER="" \
-            ENABLE_USER_SCRIPT_SANDBOXING=NO \
-            build \
-            -derivedDataPath src-tauri/gen/apple/build
-          APP_PATH=$(find src-tauri/gen/apple/build/Build/Products -name "*.app" | head -n 1)
-          echo "Built .app: $APP_PATH"
-          cp -R "$APP_PATH" Payload/
-          zip -r -y "staged/Tianjige_${TAG}_ios_ipad_unsigned.ipa" Payload
-          ls -lh staged/
-
-      - name: Upload iOS/iPadOS IPA artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: mobile-ios-ipad-unsigned
-          path: staged/*.ipa
-          if-no-files-found: warn
-
   publish-release:
     name: Publish GitHub Release
-    needs: [build-desktop, build-android, build-ios]
-    if: always() && needs.build-desktop.result == 'success' && needs.build-android.result == 'success'
+    needs: [build-desktop, build-android]
     runs-on: ubuntu-latest
     steps:
       - name: Download all platform artifacts
@@ -419,13 +287,11 @@ jobs:
             - **Windows 电脑端**：`*-setup.exe`（NSIS 安装包） / `*.msi`（MSI 安装包）
             - **macOS 电脑端**：`*_aarch64.dmg`（Apple Silicon M 系列） / `*_x64.dmg`（Intel）
             - **Linux 电脑端**：`*.AppImage`（免安装便携版） / `*.deb`（Debian / Ubuntu）
-            - **Android 手机端**：`*_android_arm64.apk`（已对齐并签名，可直接安装于安卓手机）
-            - **iOS / iPadOS 移动端**：`*_ios_ipad_unsigned.ipa`（iPhone + iPad 原生通用未签名包，iPad 横屏自动切换桌面三栏工作台；可通过 AltStore / Sideloadly / TrollStore 自签安装）
+            - **Android 手机/平板端**：`*_android_arm64.apk`（已对齐并签名，可直接安装；平板横屏自动适配桌面三栏工作台）
 
-            ### ✨ 本版核心特性
-            - **四百名将图鉴 + 六维评分雷达图**：武力、智力、武将技、军师技、技能容量、成长上限六维评估与双将叠加对比
-            - **技谋典籍与习得反查**：全部武将技 + 67 种军师技权威数值说明与同名技能隔离反查
-            - **神兵宝物分类原图图鉴**：从原版封包提取全部 77 件武器/马匹/书籍/兵符/阵法书/珍宝原图，分类展示
-            - **兵种/阵法二维生克矩阵**：13×13 兵种与 9×9 阵法交互式方格矩阵，悬停实时十字高亮并显示克制详情 Tooltip
-            - **灵活五将编队沙盘**：支持武器/坐骑/书籍实时属性演算、六维战技覆盖率协同评分与本地原子持久化
+            ### ✨ v1.3 重点更新
+            - **全新汉风鎏金朱砂印软件图标**：重绘高质感无水印图标，适配 Windows / macOS / Linux / Android 自适应图标
+            - **修复移动端右滑返回直接退出**：全面接入 History 返回栈，手机右滑优先逐层关闭上浮详情抽屉 / 筛选面板 / 弹窗；根页面支持二次防误触退出提示，抽屉标题栏同步支持下拉关闭
+            - **编队沙盘交互升级**：编队内点击任意武将可原地滑出六维雷达与习技详情抽屉；协同短板卡片点击一键补缺；支持五阵位拖拽排序、一键智能配装与唯一宝物冲突提醒
+            - **77 件《三国群英传2》神兵宝物原图分类图鉴 + 13×13 / 9×9 二维矩阵悬浮克制详情 Tooltip**
           files: release-assets/*
