@@ -256,6 +256,7 @@ function initCache() {
         loyalBonus: r.Loyal,
         description: desc,
         specialEffect: parts.length ? parts.join(" · ") : desc,
+        iconUrl: `/items/${r.Sequence}.png`,
       };
     });
 

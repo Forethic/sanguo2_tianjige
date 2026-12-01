@@ -478,6 +478,7 @@ impl EncyclopediaRepo {
                     loyal_bonus: r.loyal,
                     description: desc,
                     special_effect,
+                    icon_url: format!("/items/{}.png", r.sequence),
                 });
             }
         }

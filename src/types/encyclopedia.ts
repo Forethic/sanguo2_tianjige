@@ -111,6 +111,7 @@ export interface ItemInfo {
   loyalBonus: number;
   description: string;
   specialEffect: string;
+  iconUrl: string;
 }
 
 export interface FormationInfo {

@@ -136,6 +136,7 @@ pub struct ItemInfo {
     pub loyal_bonus: i16,
     pub description: String,
     pub special_effect: String,
+    pub icon_url: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
