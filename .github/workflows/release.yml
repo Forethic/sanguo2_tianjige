@@ -298,17 +298,24 @@ jobs:
           python3 - <<'PY'
           import glob, re
 
+          # Match PBX double-quoted string properly handling backslash escapes (\")
+          SHELL_SCRIPT_RE = re.compile(r'shellScript = "((?:\\.|[^"\\])*)";')
+          patched_scripts = 0
+
           for pbx in glob.glob("src-tauri/gen/apple/*.xcodeproj/project.pbxproj"):
               with open(pbx, "r", encoding="utf-8") as f:
                   text = f.read()
 
-              # Bypass Tauri CLI xcode-script (which requires live cli-options-server.json)
-              # because we already prebuilt the Rust staticlib and dist assets above.
-              text = re.sub(
-                  r'shellScript = "[^"]*xcode-script[^"]*";',
-                  'shellScript = "echo Using prebuilt Rust iOS static library";',
-                  text,
-              )
+              def replace_script(m):
+                  nonlocal patched_scripts
+                  body = m.group(1)
+                  if "xcode-script" in body or "tauri" in body:
+                      patched_scripts += 1
+                      print(f"Replacing Tauri build script phase: {body[:120]}...")
+                      return 'shellScript = "echo Using prebuilt Rust iOS static library\\n";'
+                  return m.group(0)
+
+              text = SHELL_SCRIPT_RE.sub(replace_script, text)
 
               # Ensure Universal iPhone (1) + iPad (2) native layout support
               if "TARGETED_DEVICE_FAMILY" in text:
@@ -323,9 +330,16 @@ jobs:
                       'buildSettings = {\n\t\t\t\tTARGETED_DEVICE_FAMILY = "1,2";',
                   )
 
+              # Log linked libs & search paths for diagnostics
+              for line in text.splitlines():
+                  if any(k in line for k in ("LIBRARY_SEARCH_PATHS", "OTHER_LDFLAGS", "libapp", "sanguo2_tianjige")):
+                      print("  PBX:", line.strip()[:140])
+
               with open(pbx, "w", encoding="utf-8") as f:
                   f.write(text)
-              print(f"Patched {pbx}")
+              print(f"Patched {pbx} (replaced {patched_scripts} Tauri script phases)")
+
+          assert patched_scripts > 0, "Expected at least 1 Tauri xcode-script phase in project.pbxproj!"
           PY
 
       - name: Build unsigned Universal iOS/iPadOS app & package IPA
