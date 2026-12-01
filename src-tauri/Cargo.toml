@@ -1,6 +1,6 @@
 [package]
 name = "sanguo2-tianjige"
-version = "2.0.0"
+version = "1.2.0"
 description = "《群英策·天机阁》三国群英传2典籍百科与灵活编队系统"
 authors = ["Tianjige Team"]
 edition = "2021"

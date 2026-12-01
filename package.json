@@ -1,11 +1,12 @@
 {
   "name": "sanguo2-tianjige",
   "private": true,
-  "version": "2.0.0",
-  "description": "《群英策·天机阁》三国群英传2百科与灵活编队系统 (Rust + Tauri v2 Desktop & Mobile)",
+  "version": "1.2.0",
+  "description": "《群英策·天机阁》三国群英传2百科与编队系统 (Rust + Tauri v2 Desktop & Mobile)",
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "typecheck": "tsc --noEmit",
     "build": "tsc && vite build",
     "preview": "vite preview",
     "tauri": "tauri",

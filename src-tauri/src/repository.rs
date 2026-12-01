@@ -8,7 +8,7 @@ use crate::models::{
 use crate::pinyin::get_pinyin_index;
 use crate::potential::evaluate_potential;
 use crate::rating::evaluate_general_rating;
-use crate::skill_details::enrich_skill;
+use crate::skill_details::{enrich_skill, SkillRawMetrics};
 use crate::trad_to_simp::to_simplified;
 
 const GENERALS_JSON: &str = include_str!("../../data/Generals.json");
@@ -255,16 +255,16 @@ impl EncyclopediaRepo {
         for r in raw_general {
             let name = to_simplified(&r.name);
             let note = to_simplified(&r.note);
-            let enriched = enrich_skill(
-                &name,
-                SkillCategory::General,
-                &note,
-                r.mp,
-                r.power,
-                r.attack,
-                0,
-                0,
-            );
+            let enriched = enrich_skill(&SkillRawMetrics {
+                skill_name: &name,
+                category: SkillCategory::General,
+                raw_note: &note,
+                mp_cost: r.mp,
+                power: r.power,
+                attack: r.attack,
+                wise_level: 0,
+                proficiency_level: 0,
+            });
             list.push(SkillInfo {
                 id: r.sequence,
                 code: r.code,
@@ -284,16 +284,16 @@ impl EncyclopediaRepo {
 
         for r in raw_advisor {
             let name = to_simplified(&r.name);
-            let enriched = enrich_skill(
-                &name,
-                SkillCategory::Military,
-                "",
-                0,
-                0,
-                0,
-                r.wise_level,
-                r.level,
-            );
+            let enriched = enrich_skill(&SkillRawMetrics {
+                skill_name: &name,
+                category: SkillCategory::Military,
+                raw_note: "",
+                mp_cost: 0,
+                power: 0,
+                attack: 0,
+                wise_level: r.wise_level,
+                proficiency_level: r.level,
+            });
             list.push(SkillInfo {
                 id: r.sequence + 1000,
                 code: format!("M{:03}", r.sequence),
@@ -371,7 +371,7 @@ impl EncyclopediaRepo {
                     damage_detail: info.map(|s| s.damage_detail.clone()).unwrap_or_default(),
                 });
             }
-            skill_tree.sort_by(|a, b| a.level.cmp(&b.level));
+            skill_tree.sort_by_key(|a| a.level);
 
             let (potential, capability_tags) = evaluate_potential(raw.str, raw.int, &skill_tree);
             let rating = evaluate_general_rating(
@@ -532,7 +532,7 @@ impl EncyclopediaRepo {
                     3 => ("远程兵", "#48C774"),
                     _ => ("特种兵", "#D4A359"),
                 };
-                let short_name = t.troop_name.replace('兵', "").replace('贼', "");
+                let short_name = t.troop_name.replace(['兵', '贼'], "");
                 let chant = if t.chant_quote.is_empty() {
                     troop_chant(&t.troop_name).to_string()
                 } else {

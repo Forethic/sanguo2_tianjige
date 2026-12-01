@@ -1,36 +1,360 @@
-name: Build and Release Tianjige
+name: Release Desktop & Mobile (Tauri v2)
 
 on:
   push:
     tags:
-      - 'v*'
+      - "v*"
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag name (used only on manual dispatch)"
+        required: false
+        default: "v1.2"
 
 permissions:
   contents: write
 
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
-  build:
-    runs-on: windows-latest
+  quality-gate:
+    name: Quality Gate (Typecheck, Build, Clippy, Tests)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install Linux Tauri build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libwebkit2gtk-4.1-dev \
+            libappindicator3-dev \
+            librsvg2-dev \
+            patchelf \
+            libssl-dev
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: TypeScript typecheck
+        run: npm run typecheck
+
+      - name: Frontend production build
+        run: npm run build
+
+      - name: Security audit (high+)
+        run: npm audit --audit-level=high
+
+      - name: Rust Clippy
+        run: cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
+
+      - name: Rust unit tests
+        run: cargo test --manifest-path src-tauri/Cargo.toml
+
+  build-desktop:
+    name: Desktop (${{ matrix.label }})
+    needs: quality-gate
+    fail-fast: false
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        include:
+          - label: Windows x64
+            os: windows-latest
+            rust_target: x86_64-pc-windows-msvc
+            artifact_name: desktop-windows-x64
+          - label: macOS Apple Silicon
+            os: macos-latest
+            rust_target: aarch64-apple-darwin
+            artifact_name: desktop-macos-arm64
+          - label: macOS Intel
+            os: macos-latest
+            rust_target: x86_64-apple-darwin
+            artifact_name: desktop-macos-x64
+          - label: Linux x64
+            os: ubuntu-22.04
+            rust_target: x86_64-unknown-linux-gnu
+            artifact_name: desktop-linux-x64
 
     steps:
-      - name: Checkout Repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+      - uses: actions/setup-node@v4
         with:
-          dotnet-version: '9.0.x'
+          node-version: "22"
+          cache: npm
 
-      - name: Build and Package Release
+      - name: Install Linux Tauri bundle dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libwebkit2gtk-4.1-dev \
+            libappindicator3-dev \
+            librsvg2-dev \
+            patchelf \
+            libssl-dev \
+            fuse \
+            libfuse2
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.rust_target }}
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Build Tauri desktop bundle
+        run: npx tauri build --target ${{ matrix.rust_target }}
+
+      - name: Stage Windows release artifacts
+        if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $tag = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME } else { 'v1.0.0' }
-          ./build-release.ps1 -Version $tag
+          New-Item -ItemType Directory -Force -Path staged | Out-Null
+          $bundleRoot = "src-tauri/target/${{ matrix.rust_target }}/release/bundle"
+          Get-ChildItem "$bundleRoot/nsis/*.exe" -ErrorAction SilentlyContinue | Copy-Item -Destination staged/
+          Get-ChildItem "$bundleRoot/msi/*.msi" -ErrorAction SilentlyContinue | Copy-Item -Destination staged/
+          Get-ChildItem staged/
+
+      - name: Stage macOS release artifacts
+        if: runner.os == 'macOS'
+        run: |
+          mkdir -p staged
+          BUNDLE_ROOT="src-tauri/target/${{ matrix.rust_target }}/release/bundle"
+          cp "$BUNDLE_ROOT"/dmg/*.dmg staged/ 2>/dev/null || true
+          ls -lh staged/
+
+      - name: Stage Linux release artifacts
+        if: runner.os == 'Linux'
+        run: |
+          mkdir -p staged
+          BUNDLE_ROOT="src-tauri/target/${{ matrix.rust_target }}/release/bundle"
+          cp "$BUNDLE_ROOT"/deb/*.deb staged/ 2>/dev/null || true
+          cp "$BUNDLE_ROOT"/appimage/*.AppImage staged/ 2>/dev/null || true
+          ls -lh staged/
+
+      - name: Upload desktop artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact_name }}
+          path: staged/*
+          if-no-files-found: error
+
+  build-android:
+    name: Mobile (Android ARM64 APK)
+    needs: quality-gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Rust Android target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+
+      - name: Configure Android SDK & NDK paths
+        run: |
+          NDK_PATH="${ANDROID_NDK_LATEST_HOME:-$(ls -d ${ANDROID_HOME}/ndk/* | sort -V | tail -n 1)}"
+          echo "ANDROID_HOME=${ANDROID_HOME}" >> "$GITHUB_ENV"
+          echo "NDK_HOME=${NDK_PATH}" >> "$GITHUB_ENV"
+          echo "Detected NDK_HOME=${NDK_PATH}"
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Initialize Tauri Android project
+        run: npx tauri android init --ci --skip-targets-install
+
+      - name: Build Android ARM64 release APK
+        run: npx tauri android build --apk --target aarch64 --ci
+
+      - name: Align & sign Android APK for direct device installation
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASS: ${{ secrets.ANDROID_KEY_PASS }}
+        run: |
+          mkdir -p staged
+          TAG="${GITHUB_REF_NAME:-${{ inputs.tag || 'v1.2' }}}"
+          RAW_APK=$(find src-tauri/gen/android/app/build/outputs/apk -name "*.apk" | head -n 1)
+          echo "Built APK: $RAW_APK"
+          BUILD_TOOLS=$(ls -d "${ANDROID_HOME}"/build-tools/* | sort -V | tail -n 1)
+          ALIGNED_APK="staged/aligned.apk"
+          FINAL_APK="staged/Tianjige_${TAG}_android_arm64.apk"
+
+          "${BUILD_TOOLS}/zipalign" -f -p 4 "$RAW_APK" "$ALIGNED_APK"
+
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > release.keystore
+            KS_PASS="$ANDROID_KEYSTORE_PASS"
+            KEY_ALIAS="$ANDROID_KEY_ALIAS"
+            KEY_PASS="${ANDROID_KEY_PASS:-$ANDROID_KEYSTORE_PASS}"
+          else
+            keytool -genkey -v -keystore release.keystore -alias tianjige \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass tianjige2026 -keypass tianjige2026 \
+              -dname "CN=Tianjige, OU=Encyclopedia, O=Sanguo2, L=Chengdu, ST=Sichuan, C=CN"
+            KS_PASS="tianjige2026"
+            KEY_ALIAS="tianjige"
+            KEY_PASS="tianjige2026"
+          fi
+
+          "${BUILD_TOOLS}/apksigner" sign \
+            --ks release.keystore \
+            --ks-pass "pass:${KS_PASS}" \
+            --ks-key-alias "${KEY_ALIAS}" \
+            --key-pass "pass:${KEY_PASS}" \
+            --out "$FINAL_APK" \
+            "$ALIGNED_APK"
+          "${BUILD_TOOLS}/apksigner" verify "$FINAL_APK"
+          rm -f "$ALIGNED_APK" release.keystore
+          ls -lh staged/
+
+      - name: Upload Android APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-android-arm64
+          path: staged/*.apk
+          if-no-files-found: error
+
+  build-ios:
+    name: Mobile (iOS Unsigned IPA)
+    needs: quality-gate
+    runs-on: macos-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Setup Rust iOS target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+
+      - name: Install npm dependencies & build frontend
+        run: |
+          npm ci
+          npm run build
+
+      - name: Initialize Tauri iOS project
+        run: npx tauri ios init --ci --skip-targets-install
+
+      - name: Build unsigned iOS app bundle & package IPA
+        run: |
+          mkdir -p staged Payload
+          TAG="${GITHUB_REF_NAME:-${{ inputs.tag || 'v1.2' }}}"
+          XCODEPROJ=$(find src-tauri/gen/apple -maxdepth 2 -name "*.xcodeproj" | head -n 1)
+          SCHEME=$(xcodebuild -list -project "$XCODEPROJ" | awk '/Schemes:/{f=1;next} f && NF{print $1; exit}')
+          CONFIG=$(xcodebuild -list -project "$XCODEPROJ" | awk '/Build Configurations:/{f=1;next} f && /^[[:space:]]*$/{exit} f{print $1}' | grep -i '^release$' | head -n 1)
+          CONFIG="${CONFIG:-release}"
+          echo "Project: $XCODEPROJ | Scheme: $SCHEME | Config: $CONFIG"
+          xcodebuild -project "$XCODEPROJ" \
+            -scheme "$SCHEME" \
+            -configuration "$CONFIG" \
+            -sdk iphoneos \
+            -derivedDataPath src-tauri/gen/apple/build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+          APP_PATH=$(find src-tauri/gen/apple/build/Build/Products -name "*.app" | head -n 1)
+          cp -R "$APP_PATH" Payload/
+          zip -r -y "staged/Tianjige_${TAG}_ios_unsigned.ipa" Payload
+          ls -lh staged/
+
+      - name: Upload iOS IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-ios-unsigned
+          path: staged/*.ipa
+          if-no-files-found: warn
+
+  publish-release:
+    name: Publish GitHub Release
+    needs: [build-desktop, build-android, build-ios]
+    if: always() && needs.build-desktop.result == 'success' && needs.build-android.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all platform artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Generate SHA256 checksums
+        run: |
+          cd release-assets
+          sha256sum * > SHA256SUMS.txt
+          ls -lh
 
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
         if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
         with:
-          files: dist/*.zip
+          name: "《群英策·天机阁》 ${{ github.ref_name }}"
+          draft: false
+          prerelease: false
           generate_release_notes: true
+          body: |
+            ## 《群英策·天机阁》三国群英传2 跨端离线百科与灵活编队 (${{ github.ref_name }})
+
+            基于 **Rust + Tauri v2 + React 19 + TypeScript + Tailwind CSS v4** 打造，纯离线运行，桌面端与移动端独立交互形态。
+
+            ### 📦 平台安装包说明
+            - **Windows 电脑端**：`*-setup.exe`（NSIS 安装包） / `*.msi`（MSI 安装包）
+            - **macOS 电脑端**：`*_aarch64.dmg`（Apple Silicon M 系列） / `*_x64.dmg`（Intel）
+            - **Linux 电脑端**：`*.AppImage`（免安装便携版） / `*.deb`（Debian / Ubuntu）
+            - **Android 手机端**：`*_android_arm64.apk`（已对齐并签名，可直接安装于安卓手机）
+            - **iOS 手机端**（如有产出）：`*_ios_unsigned.ipa`（未签名包，可通过 AltStore / Sideloadly / TrollStore 自签安装）
+
+            ### ✨ 本版核心特性
+            - **四百名将图鉴 + 六维评分雷达图**：武力、智力、武将技、军师技、技能容量、成长上限六维评估与双将叠加对比
+            - **技谋典籍与习得反查**：全部武将技 + 67 种军师技权威数值说明与同名技能隔离反查
+            - **神兵宝物分类原图图鉴**：从原版封包提取全部 77 件武器/马匹/书籍/兵符/阵法书/珍宝原图，分类展示
+            - **兵种/阵法二维生克矩阵**：13×13 兵种与 9×9 阵法交互式方格矩阵，悬停实时十字高亮并显示克制详情 Tooltip
+            - **灵活五将编队沙盘**：支持武器/坐骑/书籍实时属性演算、六维战技覆盖率协同评分与本地原子持久化
+          files: release-assets/*

@@ -6,20 +6,32 @@ pub struct EnrichedSkill {
     pub effect_tags: Vec<String>,
 }
 
+pub struct SkillRawMetrics<'a> {
+    pub skill_name: &'a str,
+    pub category: SkillCategory,
+    pub raw_note: &'a str,
+    pub mp_cost: u8,
+    pub power: i32,
+    pub attack: i32,
+    pub wise_level: u8,
+    pub proficiency_level: i32,
+}
+
 /// Official Sanguo2 General Skills (武将技) & Advisor Skills (军师技)
 /// encyclopedic descriptions, dynamically-aligned numeric metrics, and effect tags.
 /// Category is always respected so same-name skills (e.g., `十面埋伏` R040 vs M054)
 /// never collide or overwrite each other.
-pub fn enrich_skill(
-    skill_name: &str,
-    category: SkillCategory,
-    raw_note: &str,
-    mp_cost: u8,
-    power: i32,
-    attack: i32,
-    wise_level: u8,
-    proficiency_level: i32,
-) -> EnrichedSkill {
+pub fn enrich_skill(metrics: &SkillRawMetrics<'_>) -> EnrichedSkill {
+    let SkillRawMetrics {
+        skill_name,
+        category,
+        raw_note,
+        mp_cost,
+        power,
+        attack,
+        wise_level,
+        proficiency_level,
+    } = *metrics;
     let clean = skill_name.trim();
 
     if let Some((detail_prefix, desc, tags)) = lookup_exact(clean, category) {
