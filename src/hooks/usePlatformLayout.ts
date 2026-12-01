@@ -16,8 +16,8 @@ export function usePlatformLayout(nativePlatform: "desktop" | "mobile" = "deskto
     return () => window.removeEventListener("resize", onResize);
   }, []);
 
-  const canSwitchToDesktop =
-    nativePlatform !== "mobile" && viewportWidth >= MOBILE_BREAKPOINT;
+  // Any wide screen (Desktop, iPad / Android tablet >= 840px) can use the full workbench
+  const canSwitchToDesktop = viewportWidth >= MOBILE_BREAKPOINT;
 
   const detectedIsMobile = !canSwitchToDesktop;
 
@@ -26,10 +26,9 @@ export function usePlatformLayout(nativePlatform: "desktop" | "mobile" = "deskto
       ? detectedIsMobile
       : override === "mobile" || !canSwitchToDesktop;
 
-  // When a desktop user manually toggles Mobile preview on a wide monitor,
-  // frame it cleanly inside a phone-proportioned container.
+  // Phone-bezel simulation only when desktop user manually previews Mobile on a wide monitor
   const isSimulatedMobileFrame =
-    override === "mobile" && canSwitchToDesktop;
+    nativePlatform !== "mobile" && override === "mobile" && canSwitchToDesktop;
 
   return {
     isMobile,

@@ -254,7 +254,7 @@ jobs:
           if-no-files-found: error
 
   build-ios:
-    name: Mobile (iOS Unsigned IPA)
+    name: Mobile (iOS & iPadOS Unsigned IPA)
     needs: quality-gate
     runs-on: macos-latest
     continue-on-error: true
@@ -266,7 +266,7 @@ jobs:
           node-version: "22"
           cache: npm
 
-      - name: Setup Rust iOS target
+      - name: Setup Rust iOS/iPadOS target
         uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-apple-ios
@@ -280,15 +280,63 @@ jobs:
           npm ci
           npm run build
 
-      - name: Initialize Tauri iOS project
+      - name: Initialize Tauri iOS/iPadOS project
         run: npx tauri ios init --ci --skip-targets-install
 
-      - name: Build unsigned iOS app bundle & package IPA
+      - name: Prebuild Rust iOS/iPadOS static library & bundle assets
+        run: |
+          cargo build --manifest-path src-tauri/Cargo.toml --target aarch64-apple-ios --release --lib
+          mkdir -p src-tauri/gen/apple/Externals/arm64/release src-tauri/gen/apple/assets
+          LIB_SRC="src-tauri/target/aarch64-apple-ios/release/libsanguo2_tianjige_lib.a"
+          cp "$LIB_SRC" src-tauri/gen/apple/Externals/arm64/release/libapp.a
+          cp "$LIB_SRC" src-tauri/gen/apple/Externals/arm64/release/libsanguo2_tianjige_lib.a
+          cp -R dist/* src-tauri/gen/apple/assets/
+          ls -lh src-tauri/gen/apple/Externals/arm64/release/
+
+      - name: Patch Xcode project for universal iPhone+iPad unsigned build
+        run: |
+          python3 - <<'PY'
+          import glob, re
+
+          for pbx in glob.glob("src-tauri/gen/apple/*.xcodeproj/project.pbxproj"):
+              with open(pbx, "r", encoding="utf-8") as f:
+                  text = f.read()
+
+              # Bypass Tauri CLI xcode-script (which requires live cli-options-server.json)
+              # because we already prebuilt the Rust staticlib and dist assets above.
+              text = re.sub(
+                  r'shellScript = "[^"]*xcode-script[^"]*";',
+                  'shellScript = "echo Using prebuilt Rust iOS static library";',
+                  text,
+              )
+
+              # Ensure Universal iPhone (1) + iPad (2) native layout support
+              if "TARGETED_DEVICE_FAMILY" in text:
+                  text = re.sub(
+                      r'TARGETED_DEVICE_FAMILY = [^;]+;',
+                      'TARGETED_DEVICE_FAMILY = "1,2";',
+                      text,
+                  )
+              else:
+                  text = text.replace(
+                      "buildSettings = {",
+                      'buildSettings = {\n\t\t\t\tTARGETED_DEVICE_FAMILY = "1,2";',
+                  )
+
+              with open(pbx, "w", encoding="utf-8") as f:
+                  f.write(text)
+              print(f"Patched {pbx}")
+          PY
+
+      - name: Build unsigned Universal iOS/iPadOS app & package IPA
         run: |
           mkdir -p staged Payload
           TAG="${GITHUB_REF_NAME:-${{ inputs.tag || 'v1.2' }}}"
           XCODEPROJ=$(find src-tauri/gen/apple -maxdepth 2 -name "*.xcodeproj" | head -n 1)
-          SCHEME=$(xcodebuild -list -project "$XCODEPROJ" | awk '/Schemes:/{f=1;next} f && NF{print $1; exit}')
+          SCHEME=$(xcodebuild -list -project "$XCODEPROJ" | awk '/Schemes:/{f=1;next} f && NF{print $1}' | grep -i 'iOS' | head -n 1)
+          if [ -z "$SCHEME" ]; then
+            SCHEME=$(xcodebuild -list -project "$XCODEPROJ" | awk '/Schemes:/{f=1;next} f && NF{print $1; exit}')
+          fi
           CONFIG=$(xcodebuild -list -project "$XCODEPROJ" | awk '/Build Configurations:/{f=1;next} f && /^[[:space:]]*$/{exit} f{print $1}' | grep -i '^release$' | head -n 1)
           CONFIG="${CONFIG:-release}"
           echo "Project: $XCODEPROJ | Scheme: $SCHEME | Config: $CONFIG"
@@ -296,20 +344,29 @@ jobs:
             -scheme "$SCHEME" \
             -configuration "$CONFIG" \
             -sdk iphoneos \
-            -derivedDataPath src-tauri/gen/apple/build \
+            -destination "generic/platform=iOS" \
+            ARCHS=arm64 \
+            ONLY_ACTIVE_ARCH=NO \
+            TARGETED_DEVICE_FAMILY="1,2" \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_STYLE=Manual \
             CODE_SIGN_IDENTITY="" \
-            build
+            DEVELOPMENT_TEAM="" \
+            PROVISIONING_PROFILE_SPECIFIER="" \
+            ENABLE_USER_SCRIPT_SANDBOXING=NO \
+            build \
+            -derivedDataPath src-tauri/gen/apple/build
           APP_PATH=$(find src-tauri/gen/apple/build/Build/Products -name "*.app" | head -n 1)
+          echo "Built .app: $APP_PATH"
           cp -R "$APP_PATH" Payload/
-          zip -r -y "staged/Tianjige_${TAG}_ios_unsigned.ipa" Payload
+          zip -r -y "staged/Tianjige_${TAG}_ios_ipad_unsigned.ipa" Payload
           ls -lh staged/
 
-      - name: Upload iOS IPA artifact
+      - name: Upload iOS/iPadOS IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: mobile-ios-unsigned
+          name: mobile-ios-ipad-unsigned
           path: staged/*.ipa
           if-no-files-found: warn
 
@@ -349,7 +406,7 @@ jobs:
             - **macOS 电脑端**：`*_aarch64.dmg`（Apple Silicon M 系列） / `*_x64.dmg`（Intel）
             - **Linux 电脑端**：`*.AppImage`（免安装便携版） / `*.deb`（Debian / Ubuntu）
             - **Android 手机端**：`*_android_arm64.apk`（已对齐并签名，可直接安装于安卓手机）
-            - **iOS 手机端**（如有产出）：`*_ios_unsigned.ipa`（未签名包，可通过 AltStore / Sideloadly / TrollStore 自签安装）
+            - **iOS / iPadOS 移动端**：`*_ios_ipad_unsigned.ipa`（iPhone + iPad 原生通用未签名包，iPad 横屏自动切换桌面三栏工作台；可通过 AltStore / Sideloadly / TrollStore 自签安装）
 
             ### ✨ 本版核心特性
             - **四百名将图鉴 + 六维评分雷达图**：武力、智力、武将技、军师技、技能容量、成长上限六维评估与双将叠加对比
