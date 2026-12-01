@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { RotateCcw } from "lucide-react";
 import type {
   EncyclopediaSnapshot,
@@ -12,14 +20,34 @@ import { usePlatformLayout } from "./hooks/usePlatformLayout";
 import { DesktopShell } from "./components/shell/DesktopShell";
 import { MobileShell } from "./components/shell/MobileShell";
 import { GeneralsPage } from "./components/generals/GeneralsPage";
-import { SkillsPage } from "./components/skills/SkillsPage";
-import { TacticsPage } from "./components/tactics/TacticsPage";
-import { ItemsPage } from "./components/items/ItemsPage";
-import { SquadsPage } from "./components/squads/SquadsPage";
-import {
-  CommandPalette,
-  type GlobalJumpTarget,
-} from "./components/common/CommandPalette";
+import type { GlobalJumpTarget } from "./components/common/CommandPalette";
+
+// Code-split secondary tabs & command palette to minimize initial startup parse/eval
+const SkillsPage = lazy(() =>
+  import("./components/skills/SkillsPage").then((m) => ({ default: m.SkillsPage }))
+);
+const TacticsPage = lazy(() =>
+  import("./components/tactics/TacticsPage").then((m) => ({ default: m.TacticsPage }))
+);
+const ItemsPage = lazy(() =>
+  import("./components/items/ItemsPage").then((m) => ({ default: m.ItemsPage }))
+);
+const SquadsPage = lazy(() =>
+  import("./components/squads/SquadsPage").then((m) => ({ default: m.SquadsPage }))
+);
+const CommandPalette = lazy(() =>
+  import("./components/common/CommandPalette").then((m) => ({
+    default: m.CommandPalette,
+  }))
+);
+
+function TabFallback() {
+  return (
+    <div className="flex h-full w-full items-center justify-center p-8 text-xs text-ink-muted">
+      正在展开典籍卷轴...
+    </div>
+  );
+}
 
 interface JumpEnvelope {
   target: GlobalJumpTarget;
@@ -317,7 +345,7 @@ export function App() {
   }
 
   const pageContent = (
-    <>
+    <Suspense fallback={<TabFallback />}>
       {activeTab === "generals" && (
         <GeneralsPage
           allGenerals={data.generals}
@@ -368,7 +396,7 @@ export function App() {
           isSimulatedFrame={layout.isSimulatedMobileFrame}
         />
       )}
-    </>
+    </Suspense>
   );
 
   return (
@@ -403,17 +431,21 @@ export function App() {
         </DesktopShell>
       )}
 
-      {/* Global Ctrl+K Command Palette */}
-      <CommandPalette
-        open={paletteOpen}
-        onClose={() => setPaletteOpen(false)}
-        generals={data.generals}
-        skills={data.skills}
-        items={data.items}
-        troops={data.troops}
-        formations={data.formations}
-        onNavigate={handleGlobalNavigate}
-      />
+      {/* Global Ctrl+K Command Palette (lazy-mounted on first open) */}
+      {paletteOpen && (
+        <Suspense fallback={null}>
+          <CommandPalette
+            open={paletteOpen}
+            onClose={() => setPaletteOpen(false)}
+            generals={data.generals}
+            skills={data.skills}
+            items={data.items}
+            troops={data.troops}
+            formations={data.formations}
+            onNavigate={handleGlobalNavigate}
+          />
+        </Suspense>
+      )}
 
       {/* Toast Feedback */}
       {toast && (

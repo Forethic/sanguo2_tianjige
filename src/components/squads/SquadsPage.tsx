@@ -9,6 +9,7 @@ import type {
 } from "../../types/encyclopedia";
 import { ConfirmDialog } from "../common/ConfirmDialog";
 import { EmptyState } from "../common/EmptyState";
+import { ThemedSelect } from "../common/ThemedSelect";
 import { SynergyCard } from "./SynergyCard";
 import { SquadMemberCard, type EquipField } from "./SquadMemberCard";
 import { RecruitPoolPanel } from "./RecruitPoolPanel";
@@ -429,22 +430,25 @@ export function SquadsPage({
                   className="min-w-[220px] flex-1 rounded-md border border-border-default bg-surface-base px-3 py-1.5 font-serif-cn text-lg font-bold text-ink-primary focus:border-gold focus:outline-none"
                 />
                 <div className="flex items-center gap-2">
-                  <select
-                    aria-label="编队阵法"
-                    value={activeAnalysis.squad.formationId ?? ""}
-                    onChange={(e) =>
-                      handleFormationChange(
-                        e.target.value ? Number(e.target.value) : null
-                      )
+                  <ThemedSelect
+                    ariaLabel="编队阵法"
+                    prefix="阵法："
+                    value={
+                      activeAnalysis.squad.formationId != null
+                        ? String(activeAnalysis.squad.formationId)
+                        : ""
                     }
-                    className="rounded-md border border-border-default bg-surface-base px-2.5 py-1.5 text-xs font-medium text-gold-bright"
-                  >
-                    {formations.map((f) => (
-                      <option key={f.id} value={f.id}>
-                        阵法：{f.name} ({f.group})
-                      </option>
-                    ))}
-                  </select>
+                    options={formations.map((f) => ({
+                      value: String(f.id),
+                      label: f.name,
+                      badge: f.group,
+                    }))}
+                    onChange={(val) =>
+                      handleFormationChange(val ? Number(val) : null)
+                    }
+                    align="right"
+                    menuMinWidth={184}
+                  />
                   <button
                     type="button"
                     onClick={() => void handleDuplicateSquad()}

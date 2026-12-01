@@ -1,7 +1,18 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { ArrowRight } from "lucide-react";
 import type { FormationInfo } from "../../types/encyclopedia";
 import { counterCellStyle } from "./TroopMatrixTable";
+
+interface HoveredFormationCell {
+  row: FormationInfo;
+  col: FormationInfo;
+  rowIdx: number;
+  colIdx: number;
+  score: number;
+  x: number;
+  y: number;
+}
 
 interface FormationsPanelProps {
   formations: FormationInfo[];
@@ -25,6 +36,7 @@ export function FormationsPanel({
   const selectedFormation =
     formations.find((f) => f.name === selectedFormationName) ?? formations[0];
   const highlightedElRef = useRef<HTMLElement | null>(null);
+  const [hoveredCell, setHoveredCell] = useState<HoveredFormationCell | null>(null);
 
   useEffect(() => {
     if (!isMobile && highlightedElRef.current) {
@@ -134,6 +146,75 @@ export function FormationsPanel({
     (f) => groupFilter === "全部" || f.group === groupFilter
   );
 
+  const formationTooltip =
+    hoveredCell && typeof document !== "undefined"
+      ? (() => {
+          const tipW = 304;
+          const tipH = 195;
+          const vw = window.innerWidth;
+          const vh = window.innerHeight;
+          const left =
+            hoveredCell.x + 18 + tipW > vw - 12
+              ? Math.max(12, hoveredCell.x - tipW - 16)
+              : hoveredCell.x + 18;
+          const top =
+            hoveredCell.y + 18 + tipH > vh - 12
+              ? Math.max(12, hoveredCell.y - tipH - 14)
+              : hoveredCell.y + 18;
+          const isSelf = hoveredCell.row.name === hoveredCell.col.name;
+          const verdictLabel = isSelf
+            ? "同阵交锋 · 均势"
+            : hoveredCell.score > 0
+              ? `阵法克制 +${hoveredCell.score}`
+              : hoveredCell.score < 0
+                ? `阵法受制 ${hoveredCell.score}`
+                : "平分秋色 0";
+          const verdictCls =
+            hoveredCell.score > 0
+              ? "border-[#2D6A44] bg-[#163B24] text-[#7CE8A8]"
+              : hoveredCell.score < 0
+                ? "border-[#7D2B2B] bg-[#461A1A] text-[#FF9990]"
+                : "border-border-default bg-surface-card text-ink-secondary";
+
+          return createPortal(
+            <div
+              role="tooltip"
+              style={{ left: `${left}px`, top: `${top}px`, width: tipW }}
+              className="pointer-events-none fixed z-[90] rounded-xl border border-gold/70 bg-[#1D1712]/97 p-3.5 shadow-[0_18px_46px_rgba(0,0,0,0.82)] backdrop-blur-md space-y-2"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="font-serif-cn text-sm font-bold text-ink-primary">
+                  <span className="text-gold-bright">{hoveredCell.row.name}</span>
+                  <span className="mx-1.5 font-sans text-[11px] font-normal text-ink-muted">
+                    对阵
+                  </span>
+                  <span>{hoveredCell.col.name}</span>
+                </div>
+                <span
+                  className={`shrink-0 rounded border px-2 py-0.5 font-mono text-[10.5px] font-bold ${verdictCls}`}
+                >
+                  {verdictLabel}
+                </span>
+              </div>
+              <div className="text-[11px] text-gold">
+                {hoveredCell.row.group} vs {hoveredCell.col.group} ·{" "}
+                {hoveredCell.row.centerGravity}
+              </div>
+              <p className="text-[11px] leading-relaxed text-ink-secondary">
+                {hoveredCell.row.description}
+              </p>
+              <div className="text-[10.5px] text-jade-bright">
+                ▲ {hoveredCell.row.advantages}
+              </div>
+              <div className="text-[10.5px] text-cinnabar-bright">
+                ▼ {hoveredCell.row.disadvantages}
+              </div>
+            </div>,
+            document.body
+          );
+        })()
+      : null;
+
   return (
     <div className="space-y-5">
       {/* Macro Cycle Visual Banner */}
@@ -180,65 +261,111 @@ export function FormationsPanel({
 
       {formationView === "matrix" ? (
         <div className="card-surface overflow-x-auto rounded-xl p-5">
-          <table className="w-full border-collapse text-center text-xs font-mono">
+          <table
+            className="w-full border-collapse text-center text-xs font-mono"
+            onMouseLeave={() => setHoveredCell(null)}
+          >
             <thead>
               <tr>
-                <th className="border border-border-subtle bg-surface-base px-3 py-2.5 text-left font-sans text-gold-bright">
+                <th className="border border-border-subtle bg-[#17120E] px-3 py-2.5 text-left font-sans text-gold-bright">
                   我方阵法 \ 敌方阵法
                 </th>
-                {formations.map((f) => (
-                  <th
-                    key={f.id}
-                    className={`border border-border-subtle px-2.5 py-2 font-sans ${
-                      f.name === selectedFormationName
-                        ? "bg-surface-active text-gold-bright"
-                        : "bg-surface-base text-ink-primary"
-                    }`}
-                  >
-                    <div>{f.shortName}</div>
-                    <div className="text-[10px] font-normal text-ink-muted">
-                      {f.group.slice(0, 2)}
-                    </div>
-                  </th>
-                ))}
+                {formations.map((f, colIdx) => {
+                  const colActive = hoveredCell?.colIdx === colIdx;
+                  return (
+                    <th
+                      key={f.id}
+                      className={`border border-border-subtle px-2.5 py-2 font-sans transition-colors ${
+                        colActive
+                          ? "bg-surface-active text-[#FFD700] font-bold"
+                          : f.name === selectedFormationName
+                            ? "bg-[#34271B] text-gold-bright"
+                            : "bg-[#17120E] text-ink-primary"
+                      }`}
+                    >
+                      <div>{f.shortName}</div>
+                      <div className="text-[10px] font-normal text-ink-muted">
+                        {f.group.slice(0, 2)}
+                      </div>
+                    </th>
+                  );
+                })}
               </tr>
             </thead>
             <tbody>
-              {visibleFormations.map((row) => {
+              {visibleFormations.map((row, rowIdx) => {
                 const isSel = row.name === selectedFormationName;
+                const rowHovered = hoveredCell?.rowIdx === rowIdx;
                 return (
                   <tr
                     key={row.id}
                     ref={(el) => {
                       if (isSel) highlightedElRef.current = el;
                     }}
-                    onClick={() => onSelectFormation(row.name)}
-                    className={`cursor-pointer hover:brightness-110 ${
-                      isSel ? "ring-1 ring-inset ring-gold" : ""
-                    }`}
                   >
-                    <td
-                      className={`border border-border-subtle px-3 py-2.5 text-left font-sans font-bold whitespace-nowrap ${
-                        isSel
-                          ? "bg-surface-active text-gold-bright"
-                          : "bg-surface-panel text-ink-primary"
+                    <th
+                      scope="row"
+                      onClick={() => onSelectFormation(row.name)}
+                      className={`cursor-pointer border border-border-subtle px-3 py-2.5 text-left font-sans font-bold transition-colors whitespace-nowrap ${
+                        rowHovered
+                          ? "bg-surface-active text-[#FFD700]"
+                          : isSel
+                            ? "bg-[#34271B] text-gold-bright"
+                            : "bg-surface-panel text-ink-primary"
                       }`}
                     >
                       {row.name}
                       <span className="ml-1.5 text-[10px] font-normal text-ink-muted">
                         ({row.group.slice(0, 2)})
                       </span>
-                    </td>
-                    {formations.map((col) => {
+                    </th>
+                    {formations.map((col, colIdx) => {
                       const self = row.name === col.name;
                       const score = self ? 0 : row.advantageMatrix[col.name] ?? 0;
+                      const isExact =
+                        hoveredCell?.rowIdx === rowIdx &&
+                        hoveredCell?.colIdx === colIdx;
+                      const isCrosshair =
+                        hoveredCell != null &&
+                        (hoveredCell.rowIdx === rowIdx ||
+                          hoveredCell.colIdx === colIdx) &&
+                        !isExact;
                       return (
                         <td
                           key={col.id}
-                          className={`border border-[#2C241D] px-2.5 py-2.5 ${
+                          onClick={() => onSelectFormation(row.name)}
+                          onMouseEnter={(e) =>
+                            setHoveredCell({
+                              row,
+                              col,
+                              rowIdx,
+                              colIdx,
+                              score,
+                              x: e.clientX,
+                              y: e.clientY,
+                            })
+                          }
+                          onMouseMove={(e) =>
+                            setHoveredCell({
+                              row,
+                              col,
+                              rowIdx,
+                              colIdx,
+                              score,
+                              x: e.clientX,
+                              y: e.clientY,
+                            })
+                          }
+                          className={`relative cursor-pointer border border-[#2C241D] px-2.5 py-2.5 transition-all select-none ${
                             self
                               ? "bg-surface-base text-[#8C7E6C]"
                               : counterCellStyle(score)
+                          } ${
+                            isExact
+                              ? "z-10 ring-2 ring-[#FFD700] brightness-125"
+                              : isCrosshair
+                                ? "brightness-115 ring-1 ring-inset ring-gold/30"
+                                : ""
                           }`}
                         >
                           {self ? "—" : score > 0 ? `+${score}` : score}
@@ -289,6 +416,8 @@ export function FormationsPanel({
           })}
         </div>
       )}
+
+      {formationTooltip}
     </div>
   );
 }

@@ -27,7 +27,7 @@ export function TacticsPage({
   const [section, setSection] = useState<"troops" | "formations">(() =>
     jumpRequest?.formationName ? "formations" : "troops"
   );
-  const [troopView, setTroopView] = useState<"compass" | "matrix" | "cards">("compass");
+  const [troopView, setTroopView] = useState<"matrix" | "compass" | "cards">("matrix");
   const [formationView, setFormationView] = useState<"matrix" | "cards">("matrix");
   const [selectedTroopName, setSelectedTroopName] = useState<string>(
     jumpRequest?.troopName ?? troops[0]?.troopName ?? "长枪兵"
@@ -258,6 +258,17 @@ export function TacticsPage({
           <div className="inline-flex rounded-md border border-border-subtle bg-surface-base p-0.5 text-xs">
             <button
               type="button"
+              onClick={() => setTroopView("matrix")}
+              className={`inline-flex items-center gap-1.5 rounded px-3 py-1 font-medium ${
+                troopView === "matrix"
+                  ? "bg-surface-active text-gold-bright"
+                  : "text-ink-secondary hover:text-ink-primary"
+              }`}
+            >
+              <Grid3X3 className="h-3.5 w-3.5" aria-hidden="true" /> 13×13 二维克制矩阵
+            </button>
+            <button
+              type="button"
               onClick={() => setTroopView("compass")}
               className={`inline-flex items-center gap-1.5 rounded px-3 py-1 font-medium ${
                 troopView === "compass"
@@ -266,17 +277,6 @@ export function TacticsPage({
               }`}
             >
               <Compass className="h-3.5 w-3.5" aria-hidden="true" /> 交互生克罗盘
-            </button>
-            <button
-              type="button"
-              onClick={() => setTroopView("matrix")}
-              className={`inline-flex items-center gap-1.5 rounded px-3 py-1 font-medium ${
-                troopView === "matrix"
-                  ? "bg-surface-active text-gold-bright"
-                  : "text-ink-secondary hover:text-ink-primary"
-              }`}
-            >
-              <Grid3X3 className="h-3.5 w-3.5" aria-hidden="true" /> 13×13 全盘矩阵
             </button>
             <button
               type="button"

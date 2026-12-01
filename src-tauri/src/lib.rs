@@ -9,12 +9,13 @@ pub mod squad;
 pub mod trad_to_simp;
 
 use std::sync::Mutex;
+use serde::Serialize;
 use tauri::{Manager, State};
 
 use crate::filter::filter_generals;
 use crate::models::{
-    EncyclopediaSnapshot, General, GeneralFilterQuery, SkillCategory, SkillMaster, Squad,
-    SquadAnalysis,
+    FormationInfo, General, GeneralFilterQuery, ItemInfo, SkillCategory, SkillInfo, SkillMaster,
+    Squad, SquadAnalysis, TroopCounterInfo,
 };
 use crate::repository::EncyclopediaRepo;
 use crate::squad::SquadManager;
@@ -22,6 +23,19 @@ use crate::squad::SquadManager;
 pub struct AppState {
     pub repo: EncyclopediaRepo,
     pub squad_manager: Mutex<SquadManager>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct BorrowedSnapshot<'a> {
+    platform: &'static str,
+    os: &'static str,
+    generals: &'a [General],
+    skills: &'a [SkillInfo],
+    items: &'a [ItemInfo],
+    formations: &'a [FormationInfo],
+    troops: &'a [TroopCounterInfo],
+    squads: &'a [SquadAnalysis],
 }
 
 fn current_platform() -> (&'static str, &'static str) {
@@ -34,7 +48,9 @@ fn current_platform() -> (&'static str, &'static str) {
 }
 
 #[tauri::command]
-fn get_bootstrap_data(state: State<'_, AppState>) -> Result<EncyclopediaSnapshot, String> {
+async fn get_bootstrap_data(
+    state: State<'_, AppState>,
+) -> Result<tauri::ipc::Response, String> {
     let (platform, os) = current_platform();
     let squads = state
         .squad_manager
@@ -42,16 +58,22 @@ fn get_bootstrap_data(state: State<'_, AppState>) -> Result<EncyclopediaSnapshot
         .map_err(|_| "编队状态锁异常".to_string())?
         .list_analyzed(&state.repo);
 
-    Ok(EncyclopediaSnapshot {
-        platform: platform.to_string(),
-        os: os.to_string(),
-        generals: state.repo.generals.clone(),
-        skills: state.repo.skills.clone(),
-        items: state.repo.items.clone(),
-        formations: state.repo.formations.clone(),
-        troops: state.repo.troops.clone(),
-        squads,
-    })
+    // Zero-clone borrowed serialization directly into raw JSON bytes off the main UI thread
+    let snapshot = BorrowedSnapshot {
+        platform,
+        os,
+        generals: &state.repo.generals,
+        skills: &state.repo.skills,
+        items: &state.repo.items,
+        formations: &state.repo.formations,
+        troops: &state.repo.troops,
+        squads: &squads,
+    };
+    let json = serde_json::to_string(&snapshot)
+        .map_err(|e| format!("典籍快照序列化失败: {}", e))?;
+    Ok(tauri::ipc::Response::new(
+        tauri::ipc::InvokeResponseBody::Json(json),
+    ))
 }
 
 #[tauri::command]

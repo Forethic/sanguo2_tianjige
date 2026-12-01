@@ -3,6 +3,7 @@ import { Search, X } from "lucide-react";
 import type { General } from "../../types/encyclopedia";
 import { GeneralAvatar } from "../common/GeneralAvatar";
 import { PotentialPill, SealBadge } from "../common/SealBadge";
+import { ThemedSelect } from "../common/ThemedSelect";
 
 const RECRUIT_TAGS = [
   "全部",
@@ -123,17 +124,21 @@ export function RecruitPoolPanel({
             {t}
           </button>
         ))}
-        <select
-          aria-label="征召池排序"
+        <ThemedSelect
+          ariaLabel="征召池排序"
+          size="xs"
           value={sort}
-          onChange={(e) => handleSortChange(e.target.value)}
-          className="ml-auto rounded border border-border-default bg-surface-base px-1.5 py-0.5 text-[10px] text-gold-bright"
-        >
-          <option value="rating">按总评</option>
-          <option value="potential">按潜力</option>
-          <option value="force">按武力</option>
-          <option value="intellect">按智力</option>
-        </select>
+          options={[
+            { value: "rating", label: "按总评" },
+            { value: "potential", label: "按潜力" },
+            { value: "force", label: "按武力" },
+            { value: "intellect", label: "按智力" },
+          ]}
+          onChange={handleSortChange}
+          className="ml-auto"
+          align="right"
+          menuMinWidth={112}
+        />
       </div>
 
       <div className="space-y-1.5">

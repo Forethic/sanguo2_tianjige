@@ -10,6 +10,7 @@ import type {
   TroopCounterInfo,
 } from "../../types/encyclopedia";
 import { GeneralAvatar } from "./GeneralAvatar";
+import { ItemIcon } from "./ItemIcon";
 import { SealBadge } from "./SealBadge";
 import { useAccessibleModal } from "./modalStack";
 
@@ -364,10 +365,20 @@ export function CommandPalette({
                           : "border-border-subtle bg-surface-panel hover:border-gold hover:bg-surface-active"
                       }`}
                     >
-                      <span className="font-serif-cn text-sm font-bold text-ink-primary">
-                        {it.name}
+                      <span className="flex items-center gap-2 min-w-0">
+                        <ItemIcon
+                          src={it.iconUrl}
+                          name={it.name}
+                          category={it.category}
+                          size="xs"
+                        />
+                        <span className="truncate font-serif-cn text-sm font-bold text-ink-primary">
+                          {it.name}
+                        </span>
                       </span>
-                      <span className="text-xs text-gold-bright">{it.specialEffect}</span>
+                      <span className="shrink-0 text-xs text-gold-bright">
+                        {it.specialEffect}
+                      </span>
                     </button>
                   );
                 })}

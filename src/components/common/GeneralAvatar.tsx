@@ -40,6 +40,7 @@ export function GeneralAvatar({
             src={src}
             alt={name}
             loading="lazy"
+            decoding="async"
             onError={() => setFailed(true)}
             className="h-full w-full object-cover"
           />

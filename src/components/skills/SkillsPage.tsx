@@ -10,6 +10,7 @@ import { GeneralAvatar } from "../common/GeneralAvatar";
 import { SealBadge } from "../common/SealBadge";
 import { BottomSheet } from "../common/BottomSheet";
 import { EmptyState } from "../common/EmptyState";
+import { ThemedSelect } from "../common/ThemedSelect";
 
 export interface SkillJumpRequest {
   skillId?: number;
@@ -426,16 +427,20 @@ export function SkillsPage({
                 </button>
               )}
             </div>
-            <select
-              aria-label="技能排序"
+            <ThemedSelect
+              ariaLabel="技能排序"
+              size="xs"
               value={sortBy}
-              onChange={(e) => handleSortChange(e.target.value)}
-              className="h-9 shrink-0 rounded-lg border border-border-default bg-surface-card px-2 text-[11px] font-medium text-gold-bright focus:outline-none"
-            >
-              <option value="id">按编号</option>
-              <option value="mp">按消耗</option>
-              <option value="masters">按人数</option>
-            </select>
+              options={[
+                { value: "id", label: "按编号" },
+                { value: "mp", label: "按消耗" },
+                { value: "masters", label: "按人数" },
+              ]}
+              onChange={handleSortChange}
+              className="h-9 shrink-0"
+              align="right"
+              menuMinWidth={124}
+            />
           </div>
 
           <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
@@ -612,16 +617,18 @@ export function SkillsPage({
               )}
             </div>
 
-            <select
-              aria-label="技能排序"
+            <ThemedSelect
+              ariaLabel="技能排序"
               value={sortBy}
-              onChange={(e) => handleSortChange(e.target.value)}
-              className="rounded-md border border-border-default bg-surface-base px-2.5 py-1.5 text-xs text-ink-primary focus:border-gold focus:outline-none"
-            >
-              <option value="id">按编号排序</option>
-              <option value="mp">按消耗/阶位降序</option>
-              <option value="masters">按习得人数降序</option>
-            </select>
+              options={[
+                { value: "id", label: "按编号排序" },
+                { value: "mp", label: "按消耗/阶位降序" },
+                { value: "masters", label: "按习得人数降序" },
+              ]}
+              onChange={handleSortChange}
+              align="right"
+              menuMinWidth={158}
+            />
           </div>
 
           <div className="flex flex-wrap gap-1.5">

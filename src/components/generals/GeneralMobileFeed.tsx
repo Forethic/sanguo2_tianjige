@@ -8,9 +8,10 @@ import {
 import { GeneralAvatar } from "../common/GeneralAvatar";
 import { PotentialPill, SealBadge } from "../common/SealBadge";
 import { EmptyState } from "../common/EmptyState";
+import { ThemedSelect } from "../common/ThemedSelect";
 import { FILTER_PRESETS } from "./GeneralFilterPanel";
 
-const PAGE_SIZE = 60;
+const PAGE_SIZE = 30;
 
 interface GeneralMobileFeedProps {
   query: GeneralFilterQuery;
@@ -92,18 +93,16 @@ export function GeneralMobileFeed({
         </div>
 
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-          <select
-            aria-label="排序方式"
+          <ThemedSelect
+            ariaLabel="排序方式"
+            prefix="按"
+            size="xs"
             value={query.sortBy}
-            onChange={(e) => onQueryChange({ ...query, sortBy: e.target.value })}
-            className="shrink-0 rounded-md border border-border-default bg-surface-card px-2 py-1 text-[11px] font-medium text-gold-bright focus:outline-none"
-          >
-            {sortOptions.map((o) => (
-              <option key={o.key} value={o.key}>
-                按{o.label}
-              </option>
-            ))}
-          </select>
+            options={sortOptions.map((o) => ({ value: o.key, label: o.label }))}
+            onChange={(val) => onQueryChange({ ...query, sortBy: val })}
+            className="shrink-0"
+            menuMinWidth={144}
+          />
           <button
             type="button"
             onClick={() => onQueryChange({ ...query, sortAsc: !query.sortAsc })}

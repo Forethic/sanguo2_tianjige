@@ -10,6 +10,7 @@ import type {
 import { BottomSheet } from "../common/BottomSheet";
 import { EmptyState } from "../common/EmptyState";
 import { useMobilePortalContainer } from "../common/PortalContext";
+import { ThemedSelect } from "../common/ThemedSelect";
 import { SynergyCard, SynergyRing } from "./SynergyCard";
 import { SquadMemberCard, type EquipField } from "./SquadMemberCard";
 import { RecruitPoolPanel } from "./RecruitPoolPanel";
@@ -190,20 +191,23 @@ export function SquadMobileView({
 
             <div className="flex items-center justify-between gap-2 text-xs">
               <span className="text-ink-muted">预设阵法</span>
-              <select
-                aria-label="预设阵法"
-                value={activeAnalysis.squad.formationId ?? ""}
-                onChange={(e) =>
-                  onFormationChange(e.target.value ? Number(e.target.value) : null)
+              <ThemedSelect
+                ariaLabel="预设阵法"
+                size="xs"
+                value={
+                  activeAnalysis.squad.formationId != null
+                    ? String(activeAnalysis.squad.formationId)
+                    : ""
                 }
-                className="rounded-md border border-border-default bg-surface-base px-2.5 py-1 text-xs font-medium text-gold-bright"
-              >
-                {formations.map((f) => (
-                  <option key={f.id} value={f.id}>
-                    {f.name} ({f.group})
-                  </option>
-                ))}
-              </select>
+                options={formations.map((f) => ({
+                  value: String(f.id),
+                  label: f.name,
+                  badge: f.group,
+                }))}
+                onChange={(val) => onFormationChange(val ? Number(val) : null)}
+                align="right"
+                menuMinWidth={172}
+              />
             </div>
 
             <input
@@ -312,25 +316,26 @@ export function SquadMobileView({
               >
                 佩带武器
               </label>
-              <select
+              <ThemedSelect
                 id={`${equipIdPrefix}-weapon`}
-                value={equipSlot.slot.weaponId ?? ""}
-                onChange={(e) =>
-                  onEquipChange(
-                    equipSlot.general.id,
-                    "weaponId",
-                    e.target.value ? Number(e.target.value) : null
-                  )
+                ariaLabel="佩带武器"
+                size="md"
+                value={equipSlot.slot.weaponId != null ? String(equipSlot.slot.weaponId) : ""}
+                options={[
+                  { value: "", label: "无武器" },
+                  ...weapons.map((w) => ({
+                    value: String(w.id),
+                    label: w.name,
+                    badge: `+${w.strBonus}武 · Lv.${w.reqLevel}`,
+                    iconSrc: w.iconUrl,
+                  })),
+                ]}
+                onChange={(val) =>
+                  onEquipChange(equipSlot.general.id, "weaponId", val ? Number(val) : null)
                 }
-                className="w-full rounded-lg border border-border-default bg-surface-base p-2.5 text-ink-primary"
-              >
-                <option value="">无武器</option>
-                {weapons.map((w) => (
-                  <option key={w.id} value={w.id}>
-                    {w.name} ({w.specialEffect} · Lv.{w.reqLevel})
-                  </option>
-                ))}
-              </select>
+                className="w-full"
+                menuMinWidth={260}
+              />
             </div>
             <div>
               <label
@@ -339,25 +344,26 @@ export function SquadMobileView({
               >
                 坐骑宝马
               </label>
-              <select
+              <ThemedSelect
                 id={`${equipIdPrefix}-horse`}
-                value={equipSlot.slot.horseId ?? ""}
-                onChange={(e) =>
-                  onEquipChange(
-                    equipSlot.general.id,
-                    "horseId",
-                    e.target.value ? Number(e.target.value) : null
-                  )
+                ariaLabel="坐骑宝马"
+                size="md"
+                value={equipSlot.slot.horseId != null ? String(equipSlot.slot.horseId) : ""}
+                options={[
+                  { value: "", label: "无坐骑" },
+                  ...horses.map((h) => ({
+                    value: String(h.id),
+                    label: h.name,
+                    badge: `+${h.speedBonus}速 · Lv.${h.reqLevel}`,
+                    iconSrc: h.iconUrl,
+                  })),
+                ]}
+                onChange={(val) =>
+                  onEquipChange(equipSlot.general.id, "horseId", val ? Number(val) : null)
                 }
-                className="w-full rounded-lg border border-border-default bg-surface-base p-2.5 text-ink-primary"
-              >
-                <option value="">无坐骑</option>
-                {horses.map((h) => (
-                  <option key={h.id} value={h.id}>
-                    {h.name} ({h.specialEffect} · Lv.{h.reqLevel})
-                  </option>
-                ))}
-              </select>
+                className="w-full"
+                menuMinWidth={260}
+              />
             </div>
             <div>
               <label
@@ -366,25 +372,26 @@ export function SquadMobileView({
               >
                 研习书籍
               </label>
-              <select
+              <ThemedSelect
                 id={`${equipIdPrefix}-book`}
-                value={equipSlot.slot.bookId ?? ""}
-                onChange={(e) =>
-                  onEquipChange(
-                    equipSlot.general.id,
-                    "bookId",
-                    e.target.value ? Number(e.target.value) : null
-                  )
+                ariaLabel="研习书籍"
+                size="md"
+                value={equipSlot.slot.bookId != null ? String(equipSlot.slot.bookId) : ""}
+                options={[
+                  { value: "", label: "无书籍" },
+                  ...books.map((b) => ({
+                    value: String(b.id),
+                    label: b.name,
+                    badge: b.specialEffect,
+                    iconSrc: b.iconUrl,
+                  })),
+                ]}
+                onChange={(val) =>
+                  onEquipChange(equipSlot.general.id, "bookId", val ? Number(val) : null)
                 }
-                className="w-full rounded-lg border border-border-default bg-surface-base p-2.5 text-ink-primary"
-              >
-                <option value="">无书籍</option>
-                {books.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {b.name} ({b.specialEffect})
-                  </option>
-                ))}
-              </select>
+                className="w-full"
+                menuMinWidth={260}
+              />
             </div>
           </div>
         )}

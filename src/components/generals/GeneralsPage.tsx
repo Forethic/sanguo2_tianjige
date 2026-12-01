@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   DEFAULT_GENERAL_FILTER,
   type General,
@@ -7,6 +7,7 @@ import {
   type SkillMaster,
 } from "../../types/encyclopedia";
 import { tianjigeApi } from "../../services/api";
+import { filterGeneralsLocal } from "../../services/generalFilter";
 import { BottomSheet } from "../common/BottomSheet";
 import { EmptyState } from "../common/EmptyState";
 import { GeneralFilterPanel, countActiveFilters } from "./GeneralFilterPanel";
@@ -51,9 +52,12 @@ export function GeneralsPage({
   onQuickAddToSquad,
 }: GeneralsPageProps) {
   const [query, setQuery] = useState<GeneralFilterQuery>(DEFAULT_GENERAL_FILTER);
-  const [filtered, setFiltered] = useState<General[]>(allGenerals);
+  const filtered = useMemo(
+    () => filterGeneralsLocal(allGenerals, query),
+    [allGenerals, query]
+  );
   const [selected, setSelected] = useState<General | null>(() => {
-    return allGenerals.find((g) => g.name === "关羽") ?? allGenerals[0] ?? null;
+    return allGenerals.find((g) => g.name === "关羽") ?? filtered[0] ?? null;
   });
 
   const [showFilterSidebar, setShowFilterSidebar] = useState(true);
@@ -82,32 +86,19 @@ export function GeneralsPage({
   }, [jumpRequest, allGenerals]);
 
   useEffect(() => {
-    let active = true;
-    tianjigeApi
-      .queryGenerals(query)
-      .then((res) => {
-        if (!active) return;
-        setFiltered(res);
-        setSelected((prev) => {
-          const pinned = pinnedGeneralIdRef.current;
-          if (pinned != null) {
-            const match = res.find((g) => g.id === pinned);
-            if (match) {
-              pinnedGeneralIdRef.current = null;
-              return match;
-            }
-          }
-          if (prev && res.some((g) => g.id === prev.id)) return prev;
-          return res[0] ?? prev;
-        });
-      })
-      .catch(() => {
-        // Keep last valid list if a transient query fails
-      });
-    return () => {
-      active = false;
-    };
-  }, [query, allGenerals]);
+    setSelected((prev) => {
+      const pinned = pinnedGeneralIdRef.current;
+      if (pinned != null) {
+        const match = filtered.find((g) => g.id === pinned);
+        if (match) {
+          pinnedGeneralIdRef.current = null;
+          return match;
+        }
+      }
+      if (prev && filtered.some((g) => g.id === prev.id)) return prev;
+      return filtered[0] ?? prev;
+    });
+  }, [filtered]);
 
   const handleInspectSkill = async (skillName: string, category: SkillCategory) => {
     const reqId = ++lookupReqId.current;

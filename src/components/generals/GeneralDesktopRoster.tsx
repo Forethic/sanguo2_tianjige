@@ -16,8 +16,9 @@ import {
 import { GeneralAvatar } from "../common/GeneralAvatar";
 import { PotentialPill, SealBadge } from "../common/SealBadge";
 import { EmptyState } from "../common/EmptyState";
+import { ThemedSelect } from "../common/ThemedSelect";
 
-const DESKTOP_PAGE_SIZE = 80;
+const DESKTOP_PAGE_SIZE = 40;
 
 interface GeneralDesktopRosterProps {
   query: GeneralFilterQuery;
@@ -102,18 +103,14 @@ export function GeneralDesktopRoster({
         </div>
 
         <div className="flex items-center gap-1.5">
-          <select
-            aria-label="排序字段"
+          <ThemedSelect
+            ariaLabel="排序字段"
+            prefix="排序："
             value={query.sortBy}
-            onChange={(e) => onQueryChange({ ...query, sortBy: e.target.value })}
-            className="rounded-md border border-border-default bg-surface-base px-2.5 py-1.5 text-xs text-ink-primary focus:border-gold focus:outline-none"
-          >
-            {sortOptions.map((o) => (
-              <option key={o.key} value={o.key}>
-                排序：{o.label}
-              </option>
-            ))}
-          </select>
+            options={sortOptions.map((o) => ({ value: o.key, label: o.label }))}
+            onChange={(val) => onQueryChange({ ...query, sortBy: val })}
+            menuMinWidth={156}
+          />
           <button
             type="button"
             onClick={() => onQueryChange({ ...query, sortAsc: !query.sortAsc })}
