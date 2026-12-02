@@ -49,6 +49,41 @@ export const tianjigeApi = {
     }
   },
 
+  async isFullscreen(): Promise<boolean> {
+    if (isTauriRuntime()) {
+      return invoke<boolean>("is_fullscreen").catch(() => false);
+    }
+    return typeof document !== "undefined" && document.fullscreenElement != null;
+  },
+
+  async setFullscreen(fullscreen: boolean): Promise<boolean> {
+    if (isTauriRuntime()) {
+      return invoke<boolean>("set_fullscreen", { fullscreen }).catch(() => fullscreen);
+    }
+    if (typeof document !== "undefined") {
+      try {
+        if (fullscreen && !document.fullscreenElement) {
+          await document.documentElement.requestFullscreen();
+          return true;
+        }
+        if (!fullscreen && document.fullscreenElement) {
+          await document.exitFullscreen();
+          return false;
+        }
+      } catch {
+        // Browser may reject fullscreen without user gesture
+      }
+      return document.fullscreenElement != null;
+    }
+    return false;
+  },
+
+  async exitApp(): Promise<void> {
+    if (isTauriRuntime()) {
+      await invoke("exit_app").catch(() => {});
+    }
+  },
+
   async queryGenerals(query: GeneralFilterQuery): Promise<General[]> {
     if (isTauriRuntime()) {
       return invoke<General[]>("query_generals", { query });

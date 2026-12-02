@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { X } from "lucide-react";
 import type { TroopCounterInfo } from "../../types/encyclopedia";
 
 export function counterCellStyle(score: number): string {
@@ -71,24 +72,60 @@ export function TroopMatrixTable({
   onSelectTroop,
 }: TroopMatrixTableProps) {
   const [hovered, setHovered] = useState<HoveredCellState | null>(null);
+  const [pinned, setPinned] = useState<HoveredCellState | null>(null);
+  const activeCell = pinned ?? hovered;
+
+  useEffect(() => {
+    if (!pinned) return;
+    const onPointerDown = (e: PointerEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target?.closest("[data-troop-matrix-cell='true']") ||
+        target?.closest("[data-troop-matrix-tooltip='true']")
+      ) {
+        return;
+      }
+      setPinned(null);
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setPinned(null);
+    };
+    window.addEventListener("pointerdown", onPointerDown);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [pinned]);
 
   if (compact) {
     return (
-      <div className="card-surface rounded-xl p-3 space-y-2">
-        <div className="font-serif-cn text-xs font-bold text-gold-bright">
-          十三兵种全盘相克表（可左右滑动）
+      <div className="card-surface rounded-xl p-3 space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="font-serif-cn text-xs font-bold text-gold-bright">
+            十三兵种全盘相克表（可左右滑动 · 点击格查详情）
+          </div>
+          {pinned && (
+            <button
+              type="button"
+              onClick={() => setPinned(null)}
+              className="rounded border border-border-default bg-surface-base px-1.5 py-0.5 text-[10px] text-ink-secondary"
+            >
+              收起
+            </button>
+          )}
         </div>
         <div className="overflow-x-auto">
           <table className="border-collapse text-[10px] font-mono">
             <thead>
               <tr>
-                <th className="sticky left-0 z-10 bg-surface-card px-1.5 py-1 text-left text-gold-bright">
+                <th className="sticky left-0 z-10 bg-surface-card px-1.5 py-1.5 text-left text-gold-bright">
                   我\敌
                 </th>
                 {troops.map((t) => (
                   <th
                     key={t.troopName}
-                    className="px-1 py-1 text-ink-secondary whitespace-nowrap"
+                    className="px-1.5 py-1.5 text-ink-secondary whitespace-nowrap"
                   >
                     {t.shortName}
                   </th>
@@ -96,22 +133,33 @@ export function TroopMatrixTable({
               </tr>
             </thead>
             <tbody>
-              {troops.map((row) => (
+              {troops.map((row, rowIdx) => (
                 <tr key={row.troopName}>
-                  <td className="sticky left-0 z-10 border-t border-border-subtle bg-surface-card px-1.5 py-1 font-sans font-semibold text-ink-primary whitespace-nowrap">
+                  <td className="sticky left-0 z-10 border-t border-border-subtle bg-surface-card px-1.5 py-1.5 font-sans font-semibold text-ink-primary whitespace-nowrap">
                     {row.shortName}
                   </td>
-                  {troops.map((col) => {
+                  {troops.map((col, colIdx) => {
                     const self = row.troopName === col.troopName;
                     const score = self ? 0 : row.advantageMatrix[col.troopName] ?? 0;
+                    const isPinnedCell =
+                      pinned?.rowIdx === rowIdx && pinned?.colIdx === colIdx;
                     return (
                       <td
                         key={col.troopName}
-                        className={`border border-[#2A221A] px-1 py-1 text-center ${
+                        data-troop-matrix-cell="true"
+                        onClick={() => {
+                          onSelectTroop?.(row.troopName);
+                          setPinned((prev) =>
+                            prev && prev.rowIdx === rowIdx && prev.colIdx === colIdx
+                              ? null
+                              : { row, col, rowIdx, colIdx, score, x: 0, y: 0 }
+                          );
+                        }}
+                        className={`cursor-pointer border border-[#2A221A] px-1.5 py-1.5 text-center ${
                           self
                             ? "bg-surface-base text-[#8C7E6C]"
                             : counterCellStyle(score)
-                        }`}
+                        } ${isPinnedCell ? "ring-2 ring-[#FFD700] brightness-125" : ""}`}
                       >
                         {self ? "—" : score > 0 ? `+${score}` : score}
                       </td>
@@ -122,6 +170,43 @@ export function TroopMatrixTable({
             </tbody>
           </table>
         </div>
+        {pinned && (
+          <div
+            data-troop-matrix-tooltip="true"
+            className="rounded-lg border border-gold/55 bg-surface-base/95 p-2.5 text-xs space-y-1.5"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="font-serif-cn font-bold text-ink-primary">
+                <span className="text-gold-bright">{pinned.row.troopName}</span>
+                <span className="mx-1 font-sans text-[11px] font-normal text-ink-muted">
+                  对阵
+                </span>
+                <span>{pinned.col.troopName}</span>
+              </div>
+              <span
+                className={`rounded border px-1.5 py-0.5 font-mono text-[10px] font-bold ${
+                  matchupVerdict(
+                    pinned.score,
+                    pinned.row.troopName === pinned.col.troopName
+                  ).cls
+                }`}
+              >
+                {
+                  matchupVerdict(
+                    pinned.score,
+                    pinned.row.troopName === pinned.col.troopName
+                  ).label
+                }
+              </span>
+            </div>
+            <div className="font-serif-cn text-[11px] text-gold">
+              「{pinned.row.chantQuote}」
+            </div>
+            <p className="text-[11px] leading-relaxed text-ink-secondary">
+              {pinned.row.characteristics}
+            </p>
+          </div>
+        )}
       </div>
     );
   }
@@ -152,51 +237,69 @@ export function TroopMatrixTable({
     : { strong: [], weak: [] };
 
   const tooltipEl =
-    hovered && typeof document !== "undefined"
+    activeCell && typeof document !== "undefined"
       ? (() => {
-          const pos = clampTooltipPos(hovered.x, hovered.y);
-          const isSelf = hovered.row.troopName === hovered.col.troopName;
-          const verdict = matchupVerdict(hovered.score, isSelf);
-          const barPct = Math.min(100, (Math.abs(hovered.score) / 50) * 100);
+          const pos = clampTooltipPos(activeCell.x, activeCell.y);
+          const isSelf = activeCell.row.troopName === activeCell.col.troopName;
+          const verdict = matchupVerdict(activeCell.score, isSelf);
+          const barPct = Math.min(100, (Math.abs(activeCell.score) / 50) * 100);
           return createPortal(
             <div
               role="tooltip"
+              data-troop-matrix-tooltip="true"
               style={{ left: `${pos.left}px`, top: `${pos.top}px`, width: 312 }}
-              className="pointer-events-none fixed z-[90] rounded-xl border border-gold/70 bg-[#1D1712]/97 p-3.5 shadow-[0_18px_46px_rgba(0,0,0,0.82),inset_0_1px_0_rgba(236,208,139,0.14)] backdrop-blur-md"
+              className={`${
+                pinned ? "pointer-events-auto" : "pointer-events-none"
+              } fixed z-[90] rounded-xl border border-gold/70 bg-[#1D1712]/97 p-3.5 shadow-[0_18px_46px_rgba(0,0,0,0.82),inset_0_1px_0_rgba(236,208,139,0.14)] backdrop-blur-md`}
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="font-serif-cn text-sm font-bold text-ink-primary">
-                  <span className="text-gold-bright">{hovered.row.troopName}</span>
+                  <span className="text-gold-bright">{activeCell.row.troopName}</span>
                   <span className="mx-1.5 font-sans text-[11px] font-normal text-ink-muted">
                     对阵
                   </span>
-                  <span>{hovered.col.troopName}</span>
+                  <span>{activeCell.col.troopName}</span>
                 </div>
-                <span
-                  className={`shrink-0 rounded border px-2 py-0.5 font-mono text-[10.5px] font-bold ${verdict.cls}`}
-                >
-                  {verdict.label}
-                </span>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <span
+                    className={`rounded border px-2 py-0.5 font-mono text-[10.5px] font-bold ${verdict.cls}`}
+                  >
+                    {verdict.label}
+                  </span>
+                  {pinned && (
+                    <button
+                      type="button"
+                      onClick={() => setPinned(null)}
+                      aria-label="关闭克制详情"
+                      className="flex h-6 w-6 items-center justify-center rounded-md border border-border-default bg-surface-card text-ink-secondary hover:border-gold hover:text-gold-bright"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
               </div>
 
               {/* Advantage Visual Meter */}
               <div className="mt-2.5 space-y-1">
                 <div className="flex items-center justify-between text-[10px] text-ink-muted">
-                  <span>{hovered.row.categoryName}</span>
+                  <span>{activeCell.row.categoryName}</span>
                   <span className="font-mono text-ink-secondary">
-                    克制修正 {hovered.score > 0 ? `+${hovered.score}%` : `${hovered.score}%`}
+                    克制修正{" "}
+                    {activeCell.score > 0
+                      ? `+${activeCell.score}%`
+                      : `${activeCell.score}%`}
                   </span>
-                  <span>{hovered.col.categoryName}</span>
+                  <span>{activeCell.col.categoryName}</span>
                 </div>
                 <div className="relative h-1.5 w-full overflow-hidden rounded-full bg-[#120E0B]">
                   <div className="absolute left-1/2 top-0 bottom-0 w-px bg-border-default" />
-                  {hovered.score > 0 && (
+                  {activeCell.score > 0 && (
                     <div
                       className="absolute left-1/2 top-0 bottom-0 rounded-r-full bg-gradient-to-r from-[#2E8B57] to-[#7CE8A8]"
                       style={{ width: `${barPct / 2}%` }}
                     />
                   )}
-                  {hovered.score < 0 && (
+                  {activeCell.score < 0 && (
                     <div
                       className="absolute right-1/2 top-0 bottom-0 rounded-l-full bg-gradient-to-l from-[#B5382B] to-[#FF9990]"
                       style={{ width: `${barPct / 2}%` }}
@@ -206,17 +309,17 @@ export function TroopMatrixTable({
               </div>
 
               <div className="mt-2.5 rounded-lg border border-gold/30 bg-surface-base/90 px-2.5 py-1.5 font-serif-cn text-xs text-gold-bright">
-                「{hovered.row.chantQuote}」
+                「{activeCell.row.chantQuote}」
               </div>
 
               <p className="mt-2 text-[11px] leading-relaxed text-ink-secondary">
-                <strong className="text-ink-primary">{hovered.row.troopName}：</strong>
-                {hovered.row.characteristics}
+                <strong className="text-ink-primary">{activeCell.row.troopName}：</strong>
+                {activeCell.row.characteristics}
               </p>
 
               {!isSelf && (
                 <p className="mt-1 text-[10.5px] leading-relaxed text-ink-muted">
-                  敌方{hovered.col.troopName}：{hovered.col.chantQuote}
+                  敌方{activeCell.col.troopName}：{activeCell.col.chantQuote}
                 </p>
               )}
             </div>,
@@ -234,7 +337,7 @@ export function TroopMatrixTable({
               十三兵种 13×13 二维生克矩阵（行＝我方兵种，列＝敌方兵种）
             </h2>
             <p className="mt-0.5 text-[11px] text-ink-muted">
-              移动鼠标悬停任意二维方格实时查看克制详情与实战口诀，点击方格可锁定查阅完整克制链
+              鼠标悬停或触控点击任意方格查看克制详情与实战口诀，再次点击或点空白处关闭
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3 text-[11px] text-ink-secondary">
@@ -263,7 +366,7 @@ export function TroopMatrixTable({
                 我方 \ 敌方
               </th>
               {troops.map((t, colIdx) => {
-                const colActive = hovered?.colIdx === colIdx;
+                const colActive = activeCell?.colIdx === colIdx;
                 return (
                   <th
                     key={t.troopName}
@@ -282,7 +385,7 @@ export function TroopMatrixTable({
           <tbody>
             {troops.map((row, rowIdx) => {
               const rowSelected = selectedTroopName === row.troopName;
-              const rowHovered = hovered?.rowIdx === rowIdx;
+              const rowHovered = activeCell?.rowIdx === rowIdx;
               return (
                 <tr key={row.troopName}>
                   <th
@@ -302,18 +405,36 @@ export function TroopMatrixTable({
                     const self = row.troopName === col.troopName;
                     const score = self ? 0 : row.advantageMatrix[col.troopName] ?? 0;
                     const isExactCell =
-                      hovered?.rowIdx === rowIdx && hovered?.colIdx === colIdx;
+                      activeCell?.rowIdx === rowIdx && activeCell?.colIdx === colIdx;
                     const isCrosshair =
-                      hovered != null &&
-                      (hovered.rowIdx === rowIdx || hovered.colIdx === colIdx) &&
+                      activeCell != null &&
+                      (activeCell.rowIdx === rowIdx || activeCell.colIdx === colIdx) &&
                       !isExactCell;
 
                     return (
                       <td
                         key={col.troopName}
                         tabIndex={0}
-                        onClick={() => onSelectTroop?.(row.troopName)}
-                        onMouseEnter={(e) =>
+                        data-troop-matrix-cell="true"
+                        onClick={(e) => {
+                          onSelectTroop?.(row.troopName);
+                          const r = e.currentTarget.getBoundingClientRect();
+                          setPinned((prev) =>
+                            prev && prev.rowIdx === rowIdx && prev.colIdx === colIdx
+                              ? null
+                              : {
+                                  row,
+                                  col,
+                                  rowIdx,
+                                  colIdx,
+                                  score,
+                                  x: r.right,
+                                  y: r.top + r.height / 2,
+                                }
+                          );
+                        }}
+                        onPointerEnter={(e) => {
+                          if (e.pointerType !== "mouse" || pinned) return;
                           setHovered({
                             row,
                             col,
@@ -322,9 +443,10 @@ export function TroopMatrixTable({
                             score,
                             x: e.clientX,
                             y: e.clientY,
-                          })
-                        }
-                        onMouseMove={(e) =>
+                          });
+                        }}
+                        onPointerMove={(e) => {
+                          if (e.pointerType !== "mouse" || pinned) return;
                           setHovered({
                             row,
                             col,
@@ -333,9 +455,10 @@ export function TroopMatrixTable({
                             score,
                             x: e.clientX,
                             y: e.clientY,
-                          })
-                        }
+                          });
+                        }}
                         onFocus={(e) => {
+                          if (pinned) return;
                           const r = e.currentTarget.getBoundingClientRect();
                           setHovered({
                             row,
@@ -352,6 +475,20 @@ export function TroopMatrixTable({
                           if (e.key === "Enter" || e.key === " ") {
                             e.preventDefault();
                             onSelectTroop?.(row.troopName);
+                            const r = e.currentTarget.getBoundingClientRect();
+                            setPinned((prev) =>
+                              prev && prev.rowIdx === rowIdx && prev.colIdx === colIdx
+                                ? null
+                                : {
+                                    row,
+                                    col,
+                                    rowIdx,
+                                    colIdx,
+                                    score,
+                                    x: r.right,
+                                    y: r.bottom,
+                                  }
+                            );
                           }
                         }}
                         className={`relative cursor-pointer border border-[#2C241D] px-2 py-2.5 transition-all select-none ${

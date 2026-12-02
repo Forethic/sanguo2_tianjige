@@ -7,6 +7,9 @@ import {
   Shield,
   Monitor,
   Search,
+  Maximize2,
+  Minimize2,
+  Power,
 } from "lucide-react";
 import type { NavTab } from "../../types/encyclopedia";
 import type { PlatformOverride } from "../../hooks/usePlatformLayout";
@@ -20,6 +23,11 @@ interface MobileShellProps {
   canSwitchToDesktop: boolean;
   onOverrideChange: (mode: PlatformOverride) => void;
   onOpenCommandPalette: () => void;
+  isFullscreen: boolean;
+  canControlFullscreen: boolean;
+  canExitApp: boolean;
+  onToggleFullscreen: () => void;
+  onRequestExitApp: () => void;
   children: ReactNode;
 }
 
@@ -44,6 +52,11 @@ export function MobileShell({
   canSwitchToDesktop,
   onOverrideChange,
   onOpenCommandPalette,
+  isFullscreen,
+  canControlFullscreen,
+  canExitApp,
+  onToggleFullscreen,
+  onRequestExitApp,
   children,
 }: MobileShellProps) {
   const [portalEl, setPortalEl] = useState<HTMLDivElement | null>(null);
@@ -78,7 +91,7 @@ export function MobileShell({
               type="button"
               onClick={onOpenCommandPalette}
               aria-label="全局典籍检索"
-              className="flex h-9 w-9 items-center justify-center rounded-lg border border-border-default bg-surface-card text-gold-bright active:scale-95"
+              className="touch-target flex h-10 w-10 items-center justify-center rounded-lg border border-border-default bg-surface-card text-gold-bright active:scale-95"
             >
               <Search className="h-4 w-4" />
             </button>
@@ -86,10 +99,36 @@ export function MobileShell({
               <button
                 type="button"
                 onClick={() => onOverrideChange("auto")}
-                className="inline-flex h-9 items-center gap-1 rounded-lg border border-border-default bg-surface-card px-2.5 text-xs font-medium text-gold-bright active:scale-95"
+                className="touch-target inline-flex h-10 items-center gap-1 rounded-lg border border-border-default bg-surface-card px-2.5 text-xs font-medium text-gold-bright active:scale-95"
               >
                 <Monitor className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>桌面版</span>
+              </button>
+            )}
+            {canControlFullscreen && !isSimulatedFrame && (
+              <button
+                type="button"
+                onClick={onToggleFullscreen}
+                aria-label={isFullscreen ? "退出全屏" : "进入全屏"}
+                title={isFullscreen ? "退出全屏" : "进入全屏"}
+                className="touch-target flex h-10 w-10 items-center justify-center rounded-lg border border-border-default bg-surface-card text-gold-bright active:scale-95"
+              >
+                {isFullscreen ? (
+                  <Minimize2 className="h-4 w-4" />
+                ) : (
+                  <Maximize2 className="h-4 w-4" />
+                )}
+              </button>
+            )}
+            {canExitApp && isFullscreen && !isSimulatedFrame && (
+              <button
+                type="button"
+                onClick={onRequestExitApp}
+                aria-label="退出程序"
+                title="关闭天机阁"
+                className="touch-target flex h-10 w-10 items-center justify-center rounded-lg border border-[#612525] bg-[#301616] text-cinnabar-bright active:scale-95"
+              >
+                <Power className="h-4 w-4" />
               </button>
             )}
           </div>

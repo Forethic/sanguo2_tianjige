@@ -1,7 +1,7 @@
 {
   "name": "sanguo2-tianjige",
   "private": true,
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "《群英策·天机阁》三国群英传2百科与编队系统 (Rust + Tauri v2 Desktop & Mobile)",
   "type": "module",
   "scripts": {

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, X } from "lucide-react";
 import type { FormationInfo } from "../../types/encyclopedia";
 import { counterCellStyle } from "./TroopMatrixTable";
 
@@ -37,6 +37,31 @@ export function FormationsPanel({
     formations.find((f) => f.name === selectedFormationName) ?? formations[0];
   const highlightedElRef = useRef<HTMLElement | null>(null);
   const [hoveredCell, setHoveredCell] = useState<HoveredFormationCell | null>(null);
+  const [pinnedCell, setPinnedCell] = useState<HoveredFormationCell | null>(null);
+  const activeCell = pinnedCell ?? hoveredCell;
+
+  useEffect(() => {
+    if (!pinnedCell) return;
+    const onPointerDown = (e: PointerEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target?.closest("[data-formation-matrix-cell='true']") ||
+        target?.closest("[data-formation-matrix-tooltip='true']")
+      ) {
+        return;
+      }
+      setPinnedCell(null);
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setPinnedCell(null);
+    };
+    window.addEventListener("pointerdown", onPointerDown);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [pinnedCell]);
 
   useEffect(() => {
     if (!isMobile && highlightedElRef.current) {
@@ -147,67 +172,82 @@ export function FormationsPanel({
   );
 
   const formationTooltip =
-    hoveredCell && typeof document !== "undefined"
+    activeCell && typeof document !== "undefined"
       ? (() => {
           const tipW = 304;
           const tipH = 195;
           const vw = window.innerWidth;
           const vh = window.innerHeight;
           const left =
-            hoveredCell.x + 18 + tipW > vw - 12
-              ? Math.max(12, hoveredCell.x - tipW - 16)
-              : hoveredCell.x + 18;
+            activeCell.x + 18 + tipW > vw - 12
+              ? Math.max(12, activeCell.x - tipW - 16)
+              : activeCell.x + 18;
           const top =
-            hoveredCell.y + 18 + tipH > vh - 12
-              ? Math.max(12, hoveredCell.y - tipH - 14)
-              : hoveredCell.y + 18;
-          const isSelf = hoveredCell.row.name === hoveredCell.col.name;
+            activeCell.y + 18 + tipH > vh - 12
+              ? Math.max(12, activeCell.y - tipH - 14)
+              : activeCell.y + 18;
+          const isSelf = activeCell.row.name === activeCell.col.name;
           const verdictLabel = isSelf
             ? "同阵交锋 · 均势"
-            : hoveredCell.score > 0
-              ? `阵法克制 +${hoveredCell.score}`
-              : hoveredCell.score < 0
-                ? `阵法受制 ${hoveredCell.score}`
+            : activeCell.score > 0
+              ? `阵法克制 +${activeCell.score}`
+              : activeCell.score < 0
+                ? `阵法受制 ${activeCell.score}`
                 : "平分秋色 0";
           const verdictCls =
-            hoveredCell.score > 0
+            activeCell.score > 0
               ? "border-[#2D6A44] bg-[#163B24] text-[#7CE8A8]"
-              : hoveredCell.score < 0
+              : activeCell.score < 0
                 ? "border-[#7D2B2B] bg-[#461A1A] text-[#FF9990]"
                 : "border-border-default bg-surface-card text-ink-secondary";
 
           return createPortal(
             <div
               role="tooltip"
+              data-formation-matrix-tooltip="true"
               style={{ left: `${left}px`, top: `${top}px`, width: tipW }}
-              className="pointer-events-none fixed z-[90] rounded-xl border border-gold/70 bg-[#1D1712]/97 p-3.5 shadow-[0_18px_46px_rgba(0,0,0,0.82)] backdrop-blur-md space-y-2"
+              className={`${
+                pinnedCell ? "pointer-events-auto" : "pointer-events-none"
+              } fixed z-[90] rounded-xl border border-gold/70 bg-[#1D1712]/97 p-3.5 shadow-[0_18px_46px_rgba(0,0,0,0.82)] backdrop-blur-md space-y-2`}
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="font-serif-cn text-sm font-bold text-ink-primary">
-                  <span className="text-gold-bright">{hoveredCell.row.name}</span>
+                  <span className="text-gold-bright">{activeCell.row.name}</span>
                   <span className="mx-1.5 font-sans text-[11px] font-normal text-ink-muted">
                     对阵
                   </span>
-                  <span>{hoveredCell.col.name}</span>
+                  <span>{activeCell.col.name}</span>
                 </div>
-                <span
-                  className={`shrink-0 rounded border px-2 py-0.5 font-mono text-[10.5px] font-bold ${verdictCls}`}
-                >
-                  {verdictLabel}
-                </span>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <span
+                    className={`rounded border px-2 py-0.5 font-mono text-[10.5px] font-bold ${verdictCls}`}
+                  >
+                    {verdictLabel}
+                  </span>
+                  {pinnedCell && (
+                    <button
+                      type="button"
+                      onClick={() => setPinnedCell(null)}
+                      aria-label="关闭阵法克制详情"
+                      className="flex h-6 w-6 items-center justify-center rounded-md border border-border-default bg-surface-card text-ink-secondary hover:border-gold hover:text-gold-bright"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
               </div>
               <div className="text-[11px] text-gold">
-                {hoveredCell.row.group} vs {hoveredCell.col.group} ·{" "}
-                {hoveredCell.row.centerGravity}
+                {activeCell.row.group} vs {activeCell.col.group} ·{" "}
+                {activeCell.row.centerGravity}
               </div>
               <p className="text-[11px] leading-relaxed text-ink-secondary">
-                {hoveredCell.row.description}
+                {activeCell.row.description}
               </p>
               <div className="text-[10.5px] text-jade-bright">
-                ▲ {hoveredCell.row.advantages}
+                ▲ {activeCell.row.advantages}
               </div>
               <div className="text-[10.5px] text-cinnabar-bright">
-                ▼ {hoveredCell.row.disadvantages}
+                ▼ {activeCell.row.disadvantages}
               </div>
             </div>,
             document.body
@@ -271,7 +311,7 @@ export function FormationsPanel({
                   我方阵法 \ 敌方阵法
                 </th>
                 {formations.map((f, colIdx) => {
-                  const colActive = hoveredCell?.colIdx === colIdx;
+                  const colActive = activeCell?.colIdx === colIdx;
                   return (
                     <th
                       key={f.id}
@@ -295,7 +335,7 @@ export function FormationsPanel({
             <tbody>
               {visibleFormations.map((row, rowIdx) => {
                 const isSel = row.name === selectedFormationName;
-                const rowHovered = hoveredCell?.rowIdx === rowIdx;
+                const rowHovered = activeCell?.rowIdx === rowIdx;
                 return (
                   <tr
                     key={row.id}
@@ -323,18 +363,36 @@ export function FormationsPanel({
                       const self = row.name === col.name;
                       const score = self ? 0 : row.advantageMatrix[col.name] ?? 0;
                       const isExact =
-                        hoveredCell?.rowIdx === rowIdx &&
-                        hoveredCell?.colIdx === colIdx;
+                        activeCell?.rowIdx === rowIdx &&
+                        activeCell?.colIdx === colIdx;
                       const isCrosshair =
-                        hoveredCell != null &&
-                        (hoveredCell.rowIdx === rowIdx ||
-                          hoveredCell.colIdx === colIdx) &&
+                        activeCell != null &&
+                        (activeCell.rowIdx === rowIdx ||
+                          activeCell.colIdx === colIdx) &&
                         !isExact;
                       return (
                         <td
                           key={col.id}
-                          onClick={() => onSelectFormation(row.name)}
-                          onMouseEnter={(e) =>
+                          data-formation-matrix-cell="true"
+                          onClick={(e) => {
+                            onSelectFormation(row.name);
+                            const r = e.currentTarget.getBoundingClientRect();
+                            setPinnedCell((prev) =>
+                              prev && prev.rowIdx === rowIdx && prev.colIdx === colIdx
+                                ? null
+                                : {
+                                    row,
+                                    col,
+                                    rowIdx,
+                                    colIdx,
+                                    score,
+                                    x: r.right,
+                                    y: r.top + r.height / 2,
+                                  }
+                            );
+                          }}
+                          onPointerEnter={(e) => {
+                            if (e.pointerType !== "mouse" || pinnedCell) return;
                             setHoveredCell({
                               row,
                               col,
@@ -343,9 +401,10 @@ export function FormationsPanel({
                               score,
                               x: e.clientX,
                               y: e.clientY,
-                            })
-                          }
-                          onMouseMove={(e) =>
+                            });
+                          }}
+                          onPointerMove={(e) => {
+                            if (e.pointerType !== "mouse" || pinnedCell) return;
                             setHoveredCell({
                               row,
                               col,
@@ -354,8 +413,8 @@ export function FormationsPanel({
                               score,
                               x: e.clientX,
                               y: e.clientY,
-                            })
-                          }
+                            });
+                          }}
                           className={`relative cursor-pointer border border-[#2C241D] px-2.5 py-2.5 transition-all select-none ${
                             self
                               ? "bg-surface-base text-[#8C7E6C]"

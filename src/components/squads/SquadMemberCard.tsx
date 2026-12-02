@@ -291,13 +291,13 @@ export function SquadMemberCard({
         </button>
 
         {/* Slot Actions */}
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1.5">
           <button
             type="button"
             onClick={() => onInspectGeneral(g)}
             aria-label={`查看${g.name}档案`}
             title="查看武将详情与技能树"
-            className="rounded-md border border-border-default bg-surface-base p-1.5 text-ink-secondary hover:border-gold hover:text-gold-bright"
+            className="touch-target flex h-8 w-8 items-center justify-center rounded-md border border-border-default bg-surface-base text-ink-secondary hover:border-gold hover:text-gold-bright active:scale-95"
           >
             <Eye className="h-3.5 w-3.5" />
           </button>
@@ -306,7 +306,7 @@ export function SquadMemberCard({
             onClick={() => onSetLeader(g.id)}
             aria-label={`设${g.name}为主将`}
             title="设为主将"
-            className={`rounded-md border p-1.5 ${
+            className={`touch-target flex h-8 w-8 items-center justify-center rounded-md border active:scale-95 ${
               isLeader
                 ? "border-[#FFD700] bg-surface-active text-[#FFD700]"
                 : "border-border-default bg-surface-base text-ink-muted hover:text-[#FFD700]"
@@ -320,7 +320,7 @@ export function SquadMemberCard({
             onClick={() => onMove(g.id, -1)}
             aria-label={`上移${g.name}阵位`}
             title="上移阵位"
-            className="rounded-md border border-border-default bg-surface-base p-1.5 text-ink-secondary hover:text-gold-bright disabled:opacity-30"
+            className="touch-target flex h-8 w-8 items-center justify-center rounded-md border border-border-default bg-surface-base text-ink-secondary hover:text-gold-bright active:scale-95 disabled:opacity-30"
           >
             <ArrowUp className="h-3.5 w-3.5" />
           </button>
@@ -330,7 +330,7 @@ export function SquadMemberCard({
             onClick={() => onMove(g.id, 1)}
             aria-label={`下移${g.name}阵位`}
             title="下移阵位"
-            className="rounded-md border border-border-default bg-surface-base p-1.5 text-ink-secondary hover:text-gold-bright disabled:opacity-30"
+            className="touch-target flex h-8 w-8 items-center justify-center rounded-md border border-border-default bg-surface-base text-ink-secondary hover:text-gold-bright active:scale-95 disabled:opacity-30"
           >
             <ArrowDown className="h-3.5 w-3.5" />
           </button>
@@ -339,7 +339,7 @@ export function SquadMemberCard({
             onClick={() => onRemove(g.id)}
             aria-label={`移出${g.name}`}
             title="移出编队"
-            className="rounded-md border border-[#612525] bg-[#301616] p-1.5 text-cinnabar-bright hover:border-[#F87171]"
+            className="touch-target flex h-8 w-8 items-center justify-center rounded-md border border-[#612525] bg-[#301616] text-cinnabar-bright hover:border-[#F87171] active:scale-95"
           >
             <Trash2 className="h-3.5 w-3.5" />
           </button>

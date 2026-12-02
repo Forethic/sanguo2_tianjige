@@ -15,11 +15,12 @@ import type {
   Squad,
   SquadAnalysis,
 } from "./types/encyclopedia";
-import { tianjigeApi } from "./services/api";
+import { isTauriRuntime, tianjigeApi } from "./services/api";
 import { usePlatformLayout } from "./hooks/usePlatformLayout";
 import { DesktopShell } from "./components/shell/DesktopShell";
 import { MobileShell } from "./components/shell/MobileShell";
 import { GeneralsPage } from "./components/generals/GeneralsPage";
+import { ConfirmDialog } from "./components/common/ConfirmDialog";
 import { useMobileRootBackGuard } from "./components/common/modalStack";
 import type { GlobalJumpTarget } from "./components/common/CommandPalette";
 
@@ -89,6 +90,8 @@ export function App() {
   const [activeTab, setActiveTab] = useState<NavTab>("generals");
   const [toast, setToast] = useState<string | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
+  const [confirmExitOpen, setConfirmExitOpen] = useState(false);
 
   // Unified cross-module jump envelope with monotonic nonce
   const [jumpState, setJumpState] = useState<JumpEnvelope | null>(null);
@@ -130,7 +133,9 @@ export function App() {
       raf2 = window.requestAnimationFrame(() => {
         if (!windowShownRef.current) {
           windowShownRef.current = true;
-          void tianjigeApi.showMainWindow();
+          void tianjigeApi.showMainWindow().then(() =>
+            tianjigeApi.isFullscreen().then((fs) => setIsFullscreen(fs))
+          );
         }
       });
     });
@@ -140,17 +145,68 @@ export function App() {
     };
   }, [data, bootstrapError]);
 
-  // Global Ctrl+K / Cmd+K shortcut for Command Palette
+  const isDesktopPlatform = (data?.platform ?? "desktop") !== "mobile";
+  const canControlFullscreen = isDesktopPlatform;
+  const canExitApp = isDesktopPlatform && isTauriRuntime();
+
+  // Sync fullscreen state on startup (defaults to true in desktop Tauri) & browser fullscreenchange
+  useEffect(() => {
+    if (!canControlFullscreen) return;
+    let active = true;
+    void tianjigeApi.isFullscreen().then((fs) => {
+      if (active) setIsFullscreen(fs);
+    });
+
+    const onBrowserFsChange = () => {
+      if (!isTauriRuntime()) {
+        setIsFullscreen(document.fullscreenElement != null);
+      }
+    };
+    document.addEventListener("fullscreenchange", onBrowserFsChange);
+    return () => {
+      active = false;
+      document.removeEventListener("fullscreenchange", onBrowserFsChange);
+    };
+  }, [canControlFullscreen]);
+
+  const handleToggleFullscreen = useCallback(async () => {
+    const next = await tianjigeApi.setFullscreen(!isFullscreen);
+    setIsFullscreen(next);
+  }, [isFullscreen]);
+
+  // Global Ctrl+K / Cmd+K shortcut for Command Palette + F11 for Fullscreen toggle
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setPaletteOpen((v) => !v);
+      } else if (e.key === "F11" && canControlFullscreen) {
+        e.preventDefault();
+        void handleToggleFullscreen();
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [canControlFullscreen, handleToggleFullscreen]);
+
+  // Suppress native WebView long-press context menu in touch mode (outside inputs)
+  useEffect(() => {
+    if (!layout.touchMode) return;
+    const onContextMenu = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      e.preventDefault();
+    };
+    window.addEventListener("contextmenu", onContextMenu);
+    return () => window.removeEventListener("contextmenu", onContextMenu);
+  }, [layout.touchMode]);
 
   // Clean up pending toast timer on unmount
   useEffect(() => {
@@ -176,7 +232,7 @@ export function App() {
   // - If on a secondary tab (skills/tactics/items/squads), return to generals tab & re-arm
   // - If on root generals tab, show toast and open a 2s native-exit window for a second swipe
   useMobileRootBackGuard(
-    layout.isMobile && !layout.isSimulatedMobileFrame,
+    data?.platform === "mobile" && layout.isMobile && !layout.isSimulatedMobileFrame,
     () => {
       if (activeTab !== "generals") {
         setActiveTab("generals");
@@ -448,6 +504,11 @@ export function App() {
           canSwitchToDesktop={layout.canSwitchToDesktop}
           onOverrideChange={layout.setOverride}
           onOpenCommandPalette={() => setPaletteOpen(true)}
+          isFullscreen={isFullscreen}
+          canControlFullscreen={canControlFullscreen}
+          canExitApp={canExitApp}
+          onToggleFullscreen={() => void handleToggleFullscreen()}
+          onRequestExitApp={() => setConfirmExitOpen(true)}
         >
           {pageContent}
         </MobileShell>
@@ -464,10 +525,36 @@ export function App() {
           platformOverride={layout.override}
           onOverrideChange={layout.setOverride}
           onOpenCommandPalette={() => setPaletteOpen(true)}
+          isCompactLandscape={layout.isCompactLandscape}
+          touchMode={layout.touchMode}
+          onToggleTouchMode={() => {
+            const next = !layout.touchMode;
+            layout.setTouchMode(next);
+            showToast(next ? "已开启触控平板模式" : "已切换为鼠键紧凑模式");
+          }}
+          isFullscreen={isFullscreen}
+          canControlFullscreen={canControlFullscreen}
+          canExitApp={canExitApp}
+          onToggleFullscreen={() => void handleToggleFullscreen()}
+          onRequestExitApp={() => setConfirmExitOpen(true)}
         >
           {pageContent}
         </DesktopShell>
       )}
+
+      <ConfirmDialog
+        open={confirmExitOpen}
+        title="退出《群英策·天机阁》"
+        description="确定要关闭天机阁程序吗？您的编队方案已自动离线保存。"
+        confirmLabel="退出程序"
+        cancelLabel="继续查阅"
+        destructive
+        onCancel={() => setConfirmExitOpen(false)}
+        onConfirm={() => {
+          setConfirmExitOpen(false);
+          void tianjigeApi.exitApp();
+        }}
+      />
 
       {/* Global Ctrl+K Command Palette (lazy-mounted on first open) */}
       {paletteOpen && (

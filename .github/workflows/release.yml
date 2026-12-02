@@ -9,7 +9,7 @@ on:
       tag:
         description: "Release tag name (used only on manual dispatch)"
         required: false
-        default: "v1.3"
+        default: "v1.4"
 
 permissions:
   contents: write
@@ -211,7 +211,7 @@ jobs:
           ANDROID_KEY_PASS: ${{ secrets.ANDROID_KEY_PASS }}
         run: |
           mkdir -p staged
-          TAG="${GITHUB_REF_NAME:-${{ inputs.tag || 'v1.3' }}}"
+          TAG="${GITHUB_REF_NAME:-${{ inputs.tag || 'v1.4' }}}"
           RAW_APK=$(find src-tauri/gen/android/app/build/outputs/apk -name "*.apk" | head -n 1)
           echo "Built APK: $RAW_APK"
           BUILD_TOOLS=$(ls -d "${ANDROID_HOME}"/build-tools/* | sort -V | tail -n 1)
@@ -289,9 +289,10 @@ jobs:
             - **Linux 电脑端**：`*.AppImage`（免安装便携版） / `*.deb`（Debian / Ubuntu）
             - **Android 手机/平板端**：`*_android_arm64.apk`（已对齐并签名，可直接安装；平板横屏自动适配桌面三栏工作台）
 
-            ### ✨ v1.3 重点更新
-            - **全新汉风鎏金朱砂印软件图标**：重绘高质感无水印图标，适配 Windows / macOS / Linux / Android 自适应图标
-            - **修复移动端右滑返回直接退出**：全面接入 History 返回栈，手机右滑优先逐层关闭上浮详情抽屉 / 筛选面板 / 弹窗；根页面支持二次防误触退出提示，抽屉标题栏同步支持下拉关闭
-            - **编队沙盘交互升级**：编队内点击任意武将可原地滑出六维雷达与习技详情抽屉；协同短板卡片点击一键补缺；支持五阵位拖拽排序、一键智能配装与唯一宝物冲突提醒
-            - **77 件《三国群英传2》神兵宝物原图分类图鉴 + 13×13 / 9×9 二维矩阵悬浮克制详情 Tooltip**
+            ### ✨ v1.4 重点更新（Surface Go 全屏触控 & 自动旋转版）
+            - **默认原生全屏启动 & 无键盘控制**：Windows / macOS / Linux 桌面端默认全屏开启，横竖屏顶栏均内置大号「全屏 / 退出全屏」按钮与带二次确认的「退出程序」按钮（同时支持 `F11` 快捷键），拔掉键盘盖也能流畅操作
+            - **Surface Go / 平板横竖屏自动旋转**：实时响应屏幕旋转，竖屏（800×1200 / 853×1280）自动切入全屏竖版触控导航，横屏（1200×800 / 1280×853）自动切回宽屏三栏工作台并自动折叠窄侧栏释放视野
+            - **原生触控平板模式**：自动识别触屏并支持顶栏手动切换，放大核心按钮热区（`≥ 42px`）与滚动条、消除双击延迟、禁用非输入区长按选字与 WebView 默认右键菜单
+            - **二维矩阵触控点击浮窗**：13×13 兵种生克矩阵与 9×9 阵法矩阵新增「点击锁定浮窗 + 一键关闭」（兼容鼠标悬停与纯触控点击），紧凑竖屏矩阵同样支持点击查详情
+            - **延续 v1.3 特性**：汉风鎏金朱砂印图标、Android 侧滑返回防误退栈、编队武将原地详情抽屉与 77 件原图神兵宝物图鉴
           files: release-assets/*

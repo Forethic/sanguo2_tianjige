@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   Users,
   BookOpen,
@@ -10,6 +10,10 @@ import {
   Monitor,
   Smartphone,
   Search,
+  Maximize2,
+  Minimize2,
+  Hand,
+  Power,
 } from "lucide-react";
 import type { NavTab } from "../../types/encyclopedia";
 import type { PlatformOverride } from "../../hooks/usePlatformLayout";
@@ -27,6 +31,14 @@ interface DesktopShellProps {
   platformOverride: PlatformOverride;
   onOverrideChange: (mode: PlatformOverride) => void;
   onOpenCommandPalette: () => void;
+  isCompactLandscape: boolean;
+  touchMode: boolean;
+  onToggleTouchMode: () => void;
+  isFullscreen: boolean;
+  canControlFullscreen: boolean;
+  canExitApp: boolean;
+  onToggleFullscreen: () => void;
+  onRequestExitApp: () => void;
   children: ReactNode;
 }
 
@@ -50,10 +62,23 @@ export function DesktopShell({
   platformOverride,
   onOverrideChange,
   onOpenCommandPalette,
+  isCompactLandscape,
+  touchMode,
+  onToggleTouchMode,
+  isFullscreen,
+  canControlFullscreen,
+  canExitApp,
+  onToggleFullscreen,
+  onRequestExitApp,
   children,
 }: DesktopShellProps) {
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState<boolean>(isCompactLandscape);
   const current = NAV_ITEMS.find((i) => i.id === activeTab) ?? NAV_ITEMS[0];
+
+  // Auto-collapse left rail on compact landscape screens (e.g. Surface Go 10.5" 3:2)
+  useEffect(() => {
+    setCollapsed(isCompactLandscape);
+  }, [isCompactLandscape]);
 
   return (
     <div className="flex h-screen w-screen overflow-hidden wood-surface text-ink-primary">
@@ -247,23 +272,69 @@ export function DesktopShell({
             <span className="truncate text-xs text-ink-secondary">{current.sub}</span>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={onOpenCommandPalette}
-              className="flex items-center gap-2.5 rounded-lg border border-border-default bg-surface-base/90 px-3 py-1.5 text-xs text-ink-secondary transition-colors hover:border-gold hover:text-ink-primary"
+              className={`touch-target flex items-center gap-2 rounded-lg border border-border-default bg-surface-base/90 text-xs text-ink-secondary transition-colors hover:border-gold hover:text-ink-primary active:scale-[0.98] ${
+                touchMode ? "px-3.5 py-2" : "px-3 py-1.5"
+              }`}
             >
-              <Search className="h-3.5 w-3.5 text-gold" aria-hidden="true" />
+              <Search className="h-4 w-4 text-gold" aria-hidden="true" />
               <span>全局速查典籍...</span>
-              <kbd className="rounded border border-border-subtle bg-surface-card px-1.5 py-0.5 font-mono text-[10px] text-gold-bright">
-                Ctrl K
-              </kbd>
+              {!touchMode && (
+                <kbd className="rounded border border-border-subtle bg-surface-card px-1.5 py-0.5 font-mono text-[10px] text-gold-bright">
+                  Ctrl K
+                </kbd>
+              )}
             </button>
 
-            <span className="hidden items-center gap-1.5 rounded-md border border-border-subtle bg-surface-card px-2.5 py-1.5 text-[11px] font-medium text-gold xl:inline-flex">
-              <span className="h-1.5 w-1.5 rounded-full bg-jade-bright" aria-hidden="true" />
-              桌面工作台
-            </span>
+            <button
+              type="button"
+              onClick={onToggleTouchMode}
+              aria-pressed={touchMode}
+              title={touchMode ? "触控平板模式已开启（点击切换鼠键紧凑模式）" : "切换至触控平板模式（放大热区与防误触）"}
+              className={`touch-target inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors active:scale-95 ${
+                touchMode
+                  ? "border-gold/70 bg-surface-active text-gold-bright"
+                  : "border-border-default bg-surface-card text-ink-secondary hover:border-gold hover:text-gold-bright"
+              }`}
+            >
+              <Hand className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="hidden sm:inline">{touchMode ? "触控模式" : "触控"}</span>
+            </button>
+
+            {canControlFullscreen && (
+              <button
+                type="button"
+                onClick={onToggleFullscreen}
+                aria-label={isFullscreen ? "退出全屏" : "进入全屏"}
+                title={isFullscreen ? "退出全屏 (F11)" : "进入全屏 (F11)"}
+                className="touch-target inline-flex items-center gap-1.5 rounded-lg border border-border-default bg-surface-card px-2.5 py-1.5 text-xs font-medium text-ink-secondary transition-colors hover:border-gold hover:text-gold-bright active:scale-95"
+              >
+                {isFullscreen ? (
+                  <Minimize2 className="h-3.5 w-3.5 text-gold-bright" aria-hidden="true" />
+                ) : (
+                  <Maximize2 className="h-3.5 w-3.5 text-gold" aria-hidden="true" />
+                )}
+                <span className="hidden md:inline">
+                  {isFullscreen ? "退出全屏" : "全屏"}
+                </span>
+              </button>
+            )}
+
+            {canExitApp && isFullscreen && (
+              <button
+                type="button"
+                onClick={onRequestExitApp}
+                aria-label="退出程序"
+                title="关闭天机阁"
+                className="touch-target inline-flex items-center gap-1 rounded-lg border border-[#612525] bg-[#301616] px-2.5 py-1.5 text-xs font-medium text-cinnabar-bright transition-colors hover:border-[#F87171] active:scale-95"
+              >
+                <Power className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="hidden lg:inline">退出</span>
+              </button>
+            )}
           </div>
         </header>
 

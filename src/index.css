@@ -249,3 +249,47 @@ input[type="range"] {
   accent-color: #c8a355;
   height: 4px;
 }
+
+/* Surface Go & Tablet Touch Ergonomics Mode */
+:root[data-touch="true"] {
+  touch-action: manipulation;
+}
+
+:root[data-touch="true"] body {
+  -webkit-user-select: none;
+  user-select: none;
+  overscroll-behavior: none;
+}
+
+:root[data-touch="true"] input,
+:root[data-touch="true"] textarea,
+:root[data-touch="true"] [contenteditable="true"] {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+:root[data-touch="true"] ::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+:root[data-touch="true"] ::-webkit-scrollbar-thumb {
+  background: #5b4936;
+  border-radius: 5px;
+  border: 2px solid #171310;
+}
+
+:root[data-touch="true"] input[type="range"] {
+  height: 10px;
+}
+
+/* Comfortable touch targets on Surface Go / touchscreen without bloating dense badges or matrix cells */
+:root[data-touch="true"] button:not([data-compact-touch="true"]),
+:root[data-touch="true"] [role="combobox"] {
+  touch-action: manipulation;
+}
+
+:root[data-touch="true"] .touch-target {
+  min-height: 42px;
+  min-width: 42px;
+}

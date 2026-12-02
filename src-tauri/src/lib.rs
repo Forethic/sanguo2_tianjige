@@ -137,6 +137,38 @@ fn show_main_window(window: tauri::WebviewWindow) {
     let _ = window;
 }
 
+#[tauri::command]
+fn is_fullscreen(window: tauri::WebviewWindow) -> bool {
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    {
+        window.is_fullscreen().unwrap_or(false)
+    }
+    #[cfg(any(target_os = "android", target_os = "ios"))]
+    {
+        let _ = window;
+        false
+    }
+}
+
+#[tauri::command]
+fn set_fullscreen(window: tauri::WebviewWindow, fullscreen: bool) -> bool {
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    {
+        let _ = window.set_fullscreen(fullscreen);
+        window.is_fullscreen().unwrap_or(fullscreen)
+    }
+    #[cfg(any(target_os = "android", target_os = "ios"))]
+    {
+        let _ = (window, fullscreen);
+        false
+    }
+}
+
+#[tauri::command]
+fn exit_app(app: tauri::AppHandle) {
+    app.exit(0);
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -172,6 +204,9 @@ pub fn run() {
             delete_squad,
             reset_default_squads,
             show_main_window,
+            is_fullscreen,
+            set_fullscreen,
+            exit_app,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Tianjige Tauri application");
