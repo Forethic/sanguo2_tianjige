@@ -1,5 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Search, Sword, ScrollText, Users, X, ArrowUpRight } from "lucide-react";
+import {
+  Search,
+  Sword,
+  ScrollText,
+  Users,
+  X,
+  ArrowUpRight,
+  ArrowRight,
+  Sparkles,
+  GitBranch,
+} from "lucide-react";
 import type {
   SkillCategory,
   SkillInfo,
@@ -67,6 +77,7 @@ export function SkillsPage({
   );
   const [search, setSearch] = useState("");
   const [selectedTag, setSelectedTag] = useState<string>("全部");
+  const [onlyUltimate, setOnlyUltimate] = useState(false);
   const [sortBy, setSortBy] = useState<SkillSortBy>("id");
   const [selected, setSelected] = useState<SkillInfo | null>(initialHit);
   const [masters, setMasters] = useState<SkillMaster[]>([]);
@@ -103,12 +114,14 @@ export function SkillsPage({
     const q = search.trim().toLowerCase();
     const list = skills.filter((s) => {
       if (category !== "all" && s.category !== category) return false;
+      if (onlyUltimate && !s.isUltimate) return false;
       if (selectedTag !== "全部" && !s.effectTags.includes(selectedTag)) return false;
       if (q) {
         const hit =
           s.name.toLowerCase().includes(q) ||
           s.description.toLowerCase().includes(q) ||
           s.damageDetail.toLowerCase().includes(q) ||
+          (s.familyName ?? "").toLowerCase().includes(q) ||
           s.effectTags.some((t) => t.toLowerCase().includes(q));
         if (!hit) return false;
       }
@@ -122,7 +135,23 @@ export function SkillsPage({
       if (sortBy === "masters") return b.masterCount - a.masterCount;
       return a.id - b.id;
     });
-  }, [skills, category, selectedTag, search, sortBy]);
+  }, [skills, category, onlyUltimate, selectedTag, search, sortBy]);
+
+  // Precompute evolution family chains sorted by tier
+  const familyChains = useMemo(() => {
+    const map = new Map<string, SkillInfo[]>();
+    for (const s of skills) {
+      if (!s.familyId) continue;
+      const key = `${s.category}:${s.familyId}`;
+      const arr = map.get(key) ?? [];
+      arr.push(s);
+      map.set(key, arr);
+    }
+    for (const arr of map.values()) {
+      arr.sort((a, b) => a.tier - b.tier || a.id - b.id);
+    }
+    return map;
+  }, [skills]);
 
   useEffect(() => {
     if (filtered.length === 0) return;
@@ -190,11 +219,14 @@ export function SkillsPage({
 
   const renderSkillDetailBody = (skill: SkillInfo) => {
     const isGeneral = skill.category === "general";
+    const chain = skill.familyId
+      ? familyChains.get(`${skill.category}:${skill.familyId}`) ?? []
+      : [];
     return (
       <div className="space-y-4 animate-fade-in">
         <div className="card-surface ornate-frame rounded-xl p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span
                 className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-semibold ${
                   isGeneral
@@ -212,17 +244,85 @@ export function SkillsPage({
               <h2 className="font-serif-cn text-xl font-bold tracking-wide text-ink-primary">
                 {skill.name}
               </h2>
+              {skill.isUltimate && (
+                <span className="inline-flex items-center gap-1 rounded-md border border-[#FFD700]/70 bg-[#4A3516] px-2 py-0.5 text-[11px] font-bold text-[#FFD700]">
+                  <Sparkles className="h-3 w-3" aria-hidden="true" />
+                  {isGeneral ? "终极武将技" : "终极军师技"}
+                </span>
+              )}
+              {skill.familyName && skill.maxTier > 1 && (
+                <span className="rounded border border-border-default bg-surface-base px-2 py-0.5 text-[10.5px] font-medium text-ink-secondary">
+                  {skill.familyName} · 第 {skill.tier}/{skill.maxTier} 阶
+                </span>
+              )}
             </div>
             <span className="font-mono text-xs text-ink-muted">{skill.code}</span>
           </div>
 
-          <div className="rounded-lg border border-gold/40 bg-surface-base px-3.5 py-2.5 text-xs font-semibold text-gold-bright">
-            {skill.damageDetail}
+          <div className="rounded-lg border border-gold/45 bg-surface-base px-3.5 py-2.5 text-xs font-semibold text-gold-bright">
+            {skill.paramSummary || skill.damageDetail}
           </div>
 
           <p className="text-sm leading-relaxed text-ink-primary/95">
             {skill.description}
           </p>
+
+          {/* Interactive Skill Evolution Chain */}
+          {chain.length > 1 && (
+            <div className="rounded-lg border border-gold/35 bg-[#1B1510]/90 p-3 space-y-2">
+              <div className="flex items-center justify-between gap-2 text-[11px]">
+                <span className="inline-flex items-center gap-1.5 font-serif-cn font-bold text-gold-bright">
+                  <GitBranch className="h-3.5 w-3.5 text-gold" aria-hidden="true" />
+                  <span>{skill.familyName} · 升级进阶路线</span>
+                </span>
+                <span className="text-[10px] text-ink-muted">点击任意阶位直接切换对比</span>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {chain.map((step, idx) => {
+                  const active = step.id === skill.id && step.category === skill.category;
+                  return (
+                    <div key={`${step.category}-${step.id}`} className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelected(step);
+                          if (onlyUltimate && !step.isUltimate) setOnlyUltimate(false);
+                        }}
+                        className={`rounded-md border px-2.5 py-1 text-xs font-medium transition-all ${
+                          active
+                            ? "border-[#FFD700] bg-surface-active text-[#FFD700] shadow-[0_0_10px_rgba(255,215,0,0.2)]"
+                            : step.isUltimate
+                              ? "border-gold/55 bg-[#2F2316] text-gold-bright hover:border-[#FFD700]"
+                              : "border-border-default bg-surface-card text-ink-secondary hover:border-gold hover:text-ink-primary"
+                        }`}
+                      >
+                        <span className="mr-1 font-mono text-[10px] opacity-75">
+                          L{step.tier}
+                        </span>
+                        <span>{step.name}</span>
+                        {step.category === "general" && (
+                          <span className="ml-1 font-mono text-[10px] text-ink-muted">
+                            ({step.mpCost})
+                          </span>
+                        )}
+                        {step.isUltimate && (
+                          <span className="ml-1 rounded bg-[#FFD700]/20 px-1 text-[9.5px] font-bold text-[#FFD700]">
+                            终极
+                          </span>
+                        )}
+                      </button>
+                      {idx < chain.length - 1 && (
+                        <ArrowRight
+                          className="h-3.5 w-3.5 shrink-0 text-gold-dim"
+                          aria-hidden="true"
+                        />
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           <div className="grid grid-cols-3 gap-2 pt-1 text-center">
             {isGeneral ? (
@@ -444,6 +544,18 @@ export function SkillsPage({
           </div>
 
           <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+            <button
+              type="button"
+              onClick={() => setOnlyUltimate((v) => !v)}
+              className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-bold ${
+                onlyUltimate
+                  ? "border-[#FFD700] bg-[#4A3516] text-[#FFD700]"
+                  : "border-gold/40 bg-surface-panel text-gold-bright"
+              }`}
+            >
+              <Sparkles className="h-3 w-3" aria-hidden="true" />
+              仅终极技
+            </button>
             {availableTags.map((t) => (
               <button
                 key={t}
@@ -632,6 +744,18 @@ export function SkillsPage({
           </div>
 
           <div className="flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              onClick={() => setOnlyUltimate((v) => !v)}
+              className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-0.5 text-[11px] font-bold transition-colors ${
+                onlyUltimate
+                  ? "border-[#FFD700] bg-[#4A3516] text-[#FFD700]"
+                  : "border-gold/45 bg-surface-panel text-gold-bright hover:border-[#FFD700]"
+              }`}
+            >
+              <Sparkles className="h-3 w-3" aria-hidden="true" />
+              仅终极技能
+            </button>
             {availableTags.map((t) => (
               <button
                 key={t}
@@ -694,7 +818,19 @@ export function SkillsPage({
                       }`}
                     >
                       <td className="py-2.5 pl-4 pr-2 font-serif-cn text-[14px] font-bold text-ink-primary whitespace-nowrap">
-                        {s.name}
+                        <div className="flex items-center gap-1.5">
+                          <span>{s.name}</span>
+                          {s.isUltimate && (
+                            <span className="rounded border border-[#FFD700]/65 bg-[#4A3516] px-1 py-[1px] font-sans text-[9.5px] font-bold text-[#FFD700]">
+                              终极
+                            </span>
+                          )}
+                        </div>
+                        {s.familyName && s.maxTier > 1 && (
+                          <div className="font-sans text-[10px] font-normal text-ink-muted">
+                            {s.familyName} L{s.tier}/{s.maxTier}
+                          </div>
+                        )}
                       </td>
                       <td className="px-2 py-2.5 whitespace-nowrap">
                         <span
@@ -711,7 +847,7 @@ export function SkillsPage({
                         {isGen ? `MP ${s.mpCost}` : `熟练 ${s.proficiencyLevel}`}
                       </td>
                       <td className="max-w-[380px] truncate px-2 py-2.5 text-ink-secondary">
-                        {s.description}
+                        {s.paramSummary || s.description}
                       </td>
                       <td className="py-2.5 pl-2 pr-4 text-right font-mono font-semibold text-gold-bright whitespace-nowrap">
                         {s.masterCount} 人

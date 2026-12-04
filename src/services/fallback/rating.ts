@@ -1,4 +1,5 @@
 import type {
+  CultivationProfile,
   GeneralPotential,
   GeneralRating,
   SkillTreeNode,
@@ -279,5 +280,119 @@ export function evaluateGeneralRatingWeb(
     summary: `定位「${archetype}」· 可习武技 ${generalSkillCount}/8、军技 ${advisorSkillCount}/8（共 ${totalSkillCount}/16 技，封顶 Lv.${maxLv}）。`,
     generalSkillCount, advisorSkillCount, totalSkillCount,
     forceScore, intellectScore, generalSkillScore, advisorSkillScore, skillCapacityScore, growthScore,
+  };
+}
+
+export function evaluateCultivationWeb(
+  baseForce: number,
+  baseIntellect: number,
+  baseHp: number,
+  baseMp: number,
+  tree: SkillTreeNode[]
+): CultivationProfile {
+  const maxLv = tree.reduce((m, s) => Math.max(m, s.level), 1);
+  const totalSkills = tree.length;
+  const ultimateSkills: string[] = [];
+  let ultGenCount = 0;
+  let ultAdvCount = 0;
+
+  for (const node of tree) {
+    if (node.isUltimate) {
+      if (!ultimateSkills.includes(node.skillName)) ultimateSkills.push(node.skillName);
+      if (node.category === "general") ultGenCount++;
+      else ultAdvCount++;
+    }
+  }
+
+  const hasGen = (kw: string) =>
+    tree.some((s) => s.category === "general" && s.skillName.includes(kw));
+  const hasAdv = (kw: string) =>
+    tree.some((s) => s.category === "military" && s.skillName.includes(kw));
+
+  let skillValue = 0;
+  const hasSupreme = hasGen("鬼哭神号") || hasGen("天地无用");
+  if (hasSupreme) skillValue += 16;
+  skillValue += Math.min(18, ultGenCount * 7);
+  skillValue += Math.min(15, ultAdvCount * 6);
+  if (hasGen("烈火旋灯") || hasGen("伏兵排阵") || hasGen("后伏兵阵") || hasGen("分身斩")) {
+    skillValue += 6;
+  } else if (hasGen("伏兵") || hasGen("后伏") || hasGen("命疗术")) {
+    skillValue += 4;
+  }
+  if (hasAdv("恢复技力(高)") || hasAdv("恢复体力(高)") || hasAdv("十面埋伏") || hasAdv("封武将技")) {
+    skillValue += 7;
+  } else if (hasAdv("恢复技力") || hasAdv("恢复体力") || hasAdv("离间计(高)") || hasAdv("保留气力(高)")) {
+    skillValue += 5;
+  }
+  const skillValueScore = Math.max(0, Math.min(40, skillValue));
+
+  const levelPts = maxLv >= 40 ? 16 : maxLv >= 36 ? 13 : maxLv >= 31 ? 9 : maxLv >= 26 ? 4 : 0;
+  const slotPts = totalSkills >= 14 ? 9 : totalSkills >= 10 ? 6 : totalSkills >= 6 ? 3 : 0;
+  const growthValueScore = Math.min(25, levelPts + slotPts);
+
+  const warriorStat = baseForce * 0.23 + Math.min(3.5, Math.max(0, baseHp - 72) * 0.25);
+  const advisorStat = baseIntellect * 0.22 + Math.min(3.5, Math.max(0, baseMp - 32) * 0.25);
+  const dualStat = (baseForce + baseIntellect) * 0.125;
+  const statValueScore = Math.max(4, Math.min(25, Math.round(Math.max(warriorStat, advisorStat, dualStat))));
+
+  let utility = 0;
+  const hasAmbush = hasGen("伏兵") || hasGen("后伏");
+  const hasSustain = hasGen("回天术") || hasGen("命疗术") || hasAdv("恢复体力") || hasAdv("恢复技力");
+  if (hasAmbush && hasSustain) utility += 5;
+  else if (hasAmbush || hasSustain) utility += 2;
+  if (baseForce >= 82 && baseIntellect >= 78) utility += 4;
+  else if (baseForce >= 92 || baseIntellect >= 92) utility += 3;
+  if (ultGenCount > 0 && ultAdvCount > 0) utility += 2;
+  const utilityValueScore = Math.min(10, utility);
+
+  const valueScore = Math.max(8, Math.min(100, skillValueScore + growthValueScore + statValueScore + utilityValueScore));
+
+  const isPureKeeper = baseForce < 65 && baseIntellect < 65 && totalSkills <= 6 && maxLv <= 28;
+  const hasCoreAdvisor =
+    hasAdv("恢复技力") || hasAdv("恢复体力") || hasAdv("十面埋伏") || hasAdv("封武将技") ||
+    hasAdv("离间计(高)") || hasAdv("增加技力(高)") || hasAdv("快速集气(高)") || hasAdv("保留气力(高)");
+
+  let tier = "C";
+  let tierLabel = "后方看家";
+  let tierColor = "#9A8F7D";
+  let roleAdvice = `武力 ${baseForce} / 智力 ${baseIntellect} 且仅 ${totalSkills} 项技能（Lv.${maxLv} 封顶），到手建议直接留守后方城池内政搜索或运粮，无需浪费经验。`;
+
+  if (!isPureKeeper && (valueScore >= 80 || (hasSupreme && valueScore >= 70))) {
+    tier = "S";
+    tierLabel = "必练核心";
+    tierColor = "#FFD700";
+    roleAdvice = ultimateSkills.length
+      ? `终极技【${ultimateSkills.slice(0, 2).join(" / ")}】加持且成长至 Lv.${maxLv}，建议投入最高经验与神兵优先培养为核心主将。`
+      : `面板与技能上限（Lv.${maxLv}）俱属顶级，建议优先倾斜经验与神兵担纲一队核心。`;
+  } else if (!isPureKeeper && valueScore >= 64) {
+    tier = "A";
+    tierLabel = "主力培养";
+    tierColor = "#FF8547";
+    roleAdvice = `成长扎实（最高 Lv.${maxLv}，共 ${totalSkills} 项技能），可长期编入前线五将主力阵容持续培养。`;
+  } else if (!isPureKeeper && baseIntellect >= 80 && (hasCoreAdvisor || ultAdvCount > 0)) {
+    tier = "B_ADV";
+    tierLabel = "军师专精";
+    tierColor = "#4DB2F0";
+    roleAdvice = `智力 ${baseIntellect} 且手握核心军师策术，单挑非其所长，建议坐镇中军专职挂军师提供续航与控场。`;
+  } else if (!isPureKeeper && valueScore >= 46) {
+    tier = "B";
+    tierLabel = "前期过渡";
+    tierColor = "#7CE8A8";
+    roleAdvice = `前中期开荒有一定战力，但技能止步于 Lv.${maxLv} 后期乏力，中后期建议转二队或守城。`;
+  }
+
+  return {
+    valueScore,
+    tier,
+    tierLabel,
+    tierColor,
+    roleAdvice,
+    hasUltimateGeneralSkill: ultGenCount > 0,
+    hasUltimateAdvisorSkill: ultAdvCount > 0,
+    ultimateSkills,
+    skillValueScore,
+    growthValueScore,
+    statValueScore,
+    utilityValueScore,
   };
 }

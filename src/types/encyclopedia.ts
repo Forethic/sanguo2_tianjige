@@ -8,6 +8,25 @@ export interface SkillTreeNode {
   mpCost: number;
   description: string;
   damageDetail: string;
+  isUltimate: boolean;
+  familyName?: string | null;
+}
+
+export type CultivationTierCode = "S" | "A" | "B_ADV" | "B" | "C";
+
+export interface CultivationProfile {
+  valueScore: number;
+  tier: CultivationTierCode | string;
+  tierLabel: string;
+  tierColor: string;
+  roleAdvice: string;
+  hasUltimateGeneralSkill: boolean;
+  hasUltimateAdvisorSkill: boolean;
+  ultimateSkills: string[];
+  skillValueScore: number;
+  growthValueScore: number;
+  statValueScore: number;
+  utilityValueScore: number;
 }
 
 export interface GeneralPotential {
@@ -59,6 +78,7 @@ export interface General {
   skillTree: SkillTreeNode[];
   potential: GeneralPotential;
   rating: GeneralRating;
+  cultivation: CultivationProfile;
   capabilityTags: string[];
 }
 
@@ -85,7 +105,13 @@ export interface SkillInfo {
   proficiencyLevel: number;
   description: string;
   damageDetail: string;
+  paramSummary: string;
   effectTags: string[];
+  familyId?: string | null;
+  familyName?: string | null;
+  tier: number;
+  maxTier: number;
+  isUltimate: boolean;
   masterCount: number;
 }
 
@@ -143,6 +169,9 @@ export interface GeneralFilterQuery {
   search?: string;
   sealTiers: string[];
   potentialTiers: string[];
+  cultivationTiers: string[];
+  onlyUltimateGeneral: boolean;
+  onlyUltimateAdvisor: boolean;
   growthStages: string[];
   capabilityTags: string[];
   matchAllTags: boolean;
@@ -212,6 +241,61 @@ export interface SquadAnalysis {
   suggestions: string[];
 }
 
+export interface ScenarioInitialAssignment {
+  generalId: number;
+  city: string;
+}
+
+export interface ScenarioMonarch {
+  id: string;
+  section: string;
+  name: string;
+  monarchGeneralId?: number | null;
+  flagNum: number;
+  cities: string[];
+  initialGeneralIds: number[];
+  initialAssignments: ScenarioInitialAssignment[];
+}
+
+export interface ScenarioInfo {
+  id: number;
+  name: string;
+  year: number;
+  description: string;
+  monarchs: ScenarioMonarch[];
+}
+
+export interface CampaignSave {
+  id: string;
+  name: string;
+  scenarioId: number;
+  scenarioName: string;
+  scenarioYear: number;
+  monarchId: string;
+  monarchName: string;
+  monarchGeneralId?: number | null;
+  cities: string[];
+  ownedGeneralIds: number[];
+  generalNotes: Record<string, string>;
+  squads: Squad[];
+  updatedAt: number;
+}
+
+export interface CampaignAnalysis {
+  campaign: CampaignSave;
+  analyzedSquads: SquadAnalysis[];
+}
+
+export interface CampaignStateSnapshot {
+  activeCampaignId?: string | null;
+  campaigns: CampaignAnalysis[];
+}
+
+export interface ImportBackupResult {
+  campaignState: CampaignStateSnapshot;
+  squads: SquadAnalysis[];
+}
+
 export interface EncyclopediaSnapshot {
   platform: "desktop" | "mobile";
   os: string;
@@ -220,15 +304,26 @@ export interface EncyclopediaSnapshot {
   items: ItemInfo[];
   formations: FormationInfo[];
   troops: TroopCounterInfo[];
+  scenarios: ScenarioInfo[];
   squads: SquadAnalysis[];
+  campaignState: CampaignStateSnapshot;
 }
 
-export type NavTab = "generals" | "skills" | "tactics" | "items" | "squads";
+export type NavTab =
+  | "campaigns"
+  | "generals"
+  | "skills"
+  | "tactics"
+  | "items"
+  | "squads";
 
 export const DEFAULT_GENERAL_FILTER: GeneralFilterQuery = {
   search: "",
   sealTiers: [],
   potentialTiers: [],
+  cultivationTiers: [],
+  onlyUltimateGeneral: false,
+  onlyUltimateAdvisor: false,
   growthStages: [],
   capabilityTags: [],
   matchAllTags: true,
@@ -240,6 +335,6 @@ export const DEFAULT_GENERAL_FILTER: GeneralFilterQuery = {
   minMaxSkillLevel: 1,
   minTotalSkills: 1,
   minRating: 0,
-  sortBy: "rating",
+  sortBy: "cultivation",
   sortAsc: false,
 };

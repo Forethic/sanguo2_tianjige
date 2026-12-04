@@ -55,6 +55,15 @@
     outline: 2px solid var(--color-gold-bright);
     outline-offset: 2px;
   }
+
+  /* Suppress native Chromium/WebView2 search cancel X so custom clear buttons never double up */
+  input[type="search"]::-webkit-search-cancel-button,
+  input[type="search"]::-webkit-search-decoration,
+  input[type="search"]::-webkit-search-results-button,
+  input[type="search"]::-webkit-search-results-decoration {
+    -webkit-appearance: none;
+    appearance: none;
+  }
 }
 
 .font-serif-cn {

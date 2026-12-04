@@ -9,6 +9,8 @@ import {
 } from "react";
 import { RotateCcw } from "lucide-react";
 import type {
+  CampaignSave,
+  CampaignStateSnapshot,
   EncyclopediaSnapshot,
   General,
   NavTab,
@@ -25,6 +27,11 @@ import { useMobileRootBackGuard } from "./components/common/modalStack";
 import type { GlobalJumpTarget } from "./components/common/CommandPalette";
 
 // Code-split secondary tabs & command palette to minimize initial startup parse/eval
+const CampaignsPage = lazy(() =>
+  import("./components/campaigns/CampaignsPage").then((m) => ({
+    default: m.CampaignsPage,
+  }))
+);
 const SkillsPage = lazy(() =>
   import("./components/skills/SkillsPage").then((m) => ({ default: m.SkillsPage }))
 );
@@ -87,7 +94,11 @@ export function App() {
   const [bootstrapError, setBootstrapError] = useState<string | null>(null);
   const [squads, setSquads] = useState<SquadAnalysis[]>([]);
   const [activeSquadId, setActiveSquadId] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<NavTab>("generals");
+  const [campaignState, setCampaignState] = useState<CampaignStateSnapshot>({
+    activeCampaignId: null,
+    campaigns: [],
+  });
+  const [activeTab, setActiveTab] = useState<NavTab>("campaigns");
   const [toast, setToast] = useState<string | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
@@ -111,6 +122,7 @@ export function App() {
         setData(snap);
         setSquads(snap.squads);
         setActiveSquadId(snap.squads[0]?.squad.id ?? null);
+        setCampaignState(snap.campaignState);
       })
       .catch((err) => {
         if (!active) return;
@@ -234,8 +246,8 @@ export function App() {
   useMobileRootBackGuard(
     data?.platform === "mobile" && layout.isMobile && !layout.isSimulatedMobileFrame,
     () => {
-      if (activeTab !== "generals") {
-        setActiveTab("generals");
+      if (activeTab !== "campaigns") {
+        setActiveTab("campaigns");
         return "rearm";
       }
       showToast("再滑一次返回退出天机阁");
@@ -286,6 +298,129 @@ export function App() {
       }
     },
     [squads, activeSquadId, showToast]
+  );
+
+  const handleCreateCampaign = useCallback(
+    async (scenarioId: number, monarchId: string, customName?: string) => {
+      try {
+        const next = await tianjigeApi.createCampaign(scenarioId, monarchId, customName);
+        setCampaignState(next);
+        showToast("已开启新君主征程存档");
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : "创建存档失败";
+        showToast(`创建存档失败：${msg}`);
+        throw err;
+      }
+    },
+    [showToast]
+  );
+
+  const handleSaveCampaign = useCallback(
+    async (campaign: CampaignSave) => {
+      try {
+        const next = await tianjigeApi.saveCampaign(campaign);
+        setCampaignState(next);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : "保存存档失败";
+        showToast(`保存存档失败：${msg}`);
+        throw err;
+      }
+    },
+    [showToast]
+  );
+
+  const handleSelectCampaign = useCallback(
+    async (campaignId: string) => {
+      try {
+        const next = await tianjigeApi.setActiveCampaign(campaignId);
+        setCampaignState(next);
+        const cur = next.campaigns.find((c) => c.campaign.id === campaignId);
+        if (cur) showToast(`已切换存档：${cur.campaign.name}`);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : "切换存档失败";
+        showToast(`切换存档失败：${msg}`);
+      }
+    },
+    [showToast]
+  );
+
+  const handleDeleteCampaign = useCallback(
+    async (campaignId: string) => {
+      try {
+        const next = await tianjigeApi.deleteCampaign(campaignId);
+        setCampaignState(next);
+        showToast("已删除君主存档");
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : "删除存档失败";
+        showToast(`删除存档失败：${msg}`);
+      }
+    },
+    [showToast]
+  );
+
+  const handleImportTemplateToCampaign = useCallback(
+    (templateSquad: Squad, recruitMissing: boolean) => {
+      const activeEntry =
+        campaignState.campaigns.find(
+          (c) => c.campaign.id === campaignState.activeCampaignId
+        ) ?? campaignState.campaigns[0];
+      if (!activeEntry) {
+        showToast("请先在「君主征程」创建一个君主存档");
+        return;
+      }
+      const c = activeEntry.campaign;
+      const ownedSet = new Set(c.ownedGeneralIds);
+      const members = recruitMissing
+        ? templateSquad.members
+        : templateSquad.members.filter((m) => ownedSet.has(m.generalId));
+      if (members.length === 0) {
+        showToast("当前君主麾下暂未拥有该模板中的武将");
+        return;
+      }
+      const nextOwned = recruitMissing
+        ? Array.from(
+            new Set([
+              ...c.ownedGeneralIds,
+              ...templateSquad.members.map((m) => m.generalId),
+            ])
+          )
+        : c.ownedGeneralIds;
+      const importedSquad: Squad = {
+        ...templateSquad,
+        id: `imp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        name: `${templateSquad.name} (导入)`,
+        members,
+        leaderId:
+          templateSquad.leaderId &&
+          members.some((m) => m.generalId === templateSquad.leaderId)
+            ? templateSquad.leaderId
+            : members[0]?.generalId ?? null,
+      };
+      void handleSaveCampaign({
+        ...c,
+        ownedGeneralIds: nextOwned,
+        squads: [...c.squads, importedSquad],
+      }).then(() => {
+        showToast(`已导入至「${c.name}」的势力编队`);
+        setActiveTab("campaigns");
+      });
+    },
+    [campaignState, handleSaveCampaign, showToast]
+  );
+
+  const handleExportBackup = useCallback(async () => {
+    return tianjigeApi.exportBackupJson();
+  }, []);
+
+  const handleImportBackup = useCallback(
+    async (json: string, replace: boolean) => {
+      const res = await tianjigeApi.importBackupJson(json, replace);
+      setCampaignState(res.campaignState);
+      setSquads(res.squads);
+      setActiveSquadId(res.squads[0]?.squad.id ?? null);
+      showToast(replace ? "已覆盖恢复全部存档与编队" : "已合并导入存档与编队");
+    },
+    [showToast]
   );
 
   const handleResetDefaultSquads = useCallback(async () => {
@@ -435,8 +570,44 @@ export function App() {
     return <LoadingSkeleton />;
   }
 
+  const activeCampaignEntry = useMemo(
+    () =>
+      campaignState.campaigns.find(
+        (c) => c.campaign.id === campaignState.activeCampaignId
+      ) ??
+      campaignState.campaigns[0] ??
+      null,
+    [campaignState]
+  );
+
   const pageContent = (
     <Suspense fallback={<TabFallback />}>
+      {(activeTab === "campaigns" || (layout.isMobile && activeTab === "squads")) && (
+        <CampaignsPage
+          campaignState={campaignState}
+          scenarios={data.scenarios}
+          allGenerals={data.generals}
+          items={data.items}
+          formations={data.formations}
+          templateSquads={squads}
+          isMobile={layout.isMobile}
+          isSimulatedFrame={layout.isSimulatedMobileFrame}
+          onCreateCampaign={handleCreateCampaign}
+          onSaveCampaign={handleSaveCampaign}
+          onSelectCampaign={handleSelectCampaign}
+          onDeleteCampaign={handleDeleteCampaign}
+          onSaveTemplateSquad={handleSaveSquad}
+          onDeleteTemplateSquad={handleDeleteSquad}
+          onResetTemplateSquads={handleResetDefaultSquads}
+          onImportTemplateToCampaign={handleImportTemplateToCampaign}
+          onExportBackup={handleExportBackup}
+          onImportBackup={handleImportBackup}
+          onJumpToGeneral={(generalId) =>
+            handleGlobalNavigate({ tab: "generals", generalId })
+          }
+          onOpenTemplatesTab={() => setActiveTab("squads")}
+        />
+      )}
       {activeTab === "generals" && (
         <GeneralsPage
           allGenerals={data.generals}
@@ -472,8 +643,11 @@ export function App() {
           jumpRequest={itemJump}
         />
       )}
-      {activeTab === "squads" && (
+      {!layout.isMobile && activeTab === "squads" && (
         <SquadsPage
+          mode="template"
+          activeCampaign={activeCampaignEntry}
+          onImportTemplateToCampaign={handleImportTemplateToCampaign}
           squads={squads}
           activeSquadId={activeSquadId}
           onSelectSquad={setActiveSquadId}
@@ -486,7 +660,7 @@ export function App() {
           generals={data.generals}
           items={data.items}
           formations={data.formations}
-          isMobile={layout.isMobile}
+          isMobile={false}
           isSimulatedFrame={layout.isSimulatedMobileFrame}
         />
       )}
@@ -497,9 +671,9 @@ export function App() {
     <>
       {layout.isMobile ? (
         <MobileShell
-          activeTab={activeTab}
+          activeTab={activeTab === "squads" ? "campaigns" : activeTab}
           onTabChange={setActiveTab}
-          squadCount={squads.length}
+          squadCount={campaignState.campaigns.length}
           isSimulatedFrame={layout.isSimulatedMobileFrame}
           canSwitchToDesktop={layout.canSwitchToDesktop}
           onOverrideChange={layout.setOverride}
@@ -517,6 +691,7 @@ export function App() {
           activeTab={activeTab}
           onTabChange={setActiveTab}
           stats={{
+            campaigns: campaignState.campaigns.length,
             generals: data.generals.length,
             skills: data.skills.length,
             items: data.items.length,

@@ -1,10 +1,10 @@
 import { useState, type ReactNode } from "react";
 import {
+  Crown,
   Users,
   BookOpen,
   Compass,
   Sword,
-  Shield,
   Monitor,
   Search,
   Maximize2,
@@ -37,11 +37,11 @@ const MOBILE_TABS: Array<{
   title: string;
   icon: typeof Users;
 }> = [
+  { id: "campaigns", label: "征程", title: "君主征程", icon: Crown },
   { id: "generals", label: "武将", title: "武将图鉴", icon: Users },
   { id: "skills", label: "技谋", title: "技谋典籍", icon: BookOpen },
   { id: "tactics", label: "兵阵", title: "兵阵克制", icon: Compass },
   { id: "items", label: "宝物", title: "神兵宝物", icon: Sword },
-  { id: "squads", label: "编队", title: "灵活编队", icon: Shield },
 ];
 
 export function MobileShell({
@@ -174,7 +174,7 @@ export function MobileShell({
                       active ? "scale-105 text-gold-bright" : "text-ink-muted"
                     }`}
                   />
-                  {tab.id === "squads" && squadCount > 0 && (
+                  {tab.id === "campaigns" && squadCount > 0 && (
                     <span className="absolute -right-2.5 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-cinnabar px-1 font-mono text-[9px] font-bold text-[#FAF0DC]">
                       {squadCount}
                     </span>

@@ -29,6 +29,12 @@ pub fn filter_generals(generals: &[General], query: &GeneralFilterQuery) -> Vec<
         .map(|s| s.trim().to_ascii_uppercase())
         .filter(|s| !s.is_empty())
         .collect();
+    let cultivation_tiers: Vec<String> = query
+        .cultivation_tiers
+        .iter()
+        .map(|s| s.trim().to_ascii_uppercase())
+        .filter(|s| !s.is_empty())
+        .collect();
     let growth_stages: Vec<String> = query
         .growth_stages
         .iter()
@@ -70,6 +76,23 @@ pub fn filter_generals(generals: &[General], query: &GeneralFilterQuery) -> Vec<
                     .iter()
                     .any(|t| t == &g.rating.grade || t == &g.potential.tier)
             {
+                return false;
+            }
+
+            // 3b. Cultivation value tier filter
+            if !cultivation_tiers.is_empty()
+                && !cultivation_tiers
+                    .iter()
+                    .any(|t| t == &g.cultivation.tier)
+            {
+                return false;
+            }
+
+            // 3c. Ultimate general / advisor skill quick filters
+            if query.only_ultimate_general && !g.cultivation.has_ultimate_general_skill {
+                return false;
+            }
+            if query.only_ultimate_advisor && !g.cultivation.has_ultimate_advisor_skill {
                 return false;
             }
 
@@ -160,6 +183,7 @@ pub fn filter_generals(generals: &[General], query: &GeneralFilterQuery) -> Vec<
 
     filtered.sort_by(|a, b| {
         let ord = match sort_key {
+            "cultivation" => a.cultivation.value_score.cmp(&b.cultivation.value_score),
             "potential" => a.potential.overall_score.cmp(&b.potential.overall_score),
             "generalSkill" => a.rating.general_skill_score.cmp(&b.rating.general_skill_score),
             "advisorSkill" => a.rating.advisor_skill_score.cmp(&b.rating.advisor_skill_score),

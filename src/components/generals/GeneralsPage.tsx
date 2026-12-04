@@ -14,6 +14,7 @@ import { GeneralFilterPanel, countActiveFilters } from "./GeneralFilterPanel";
 import { GeneralDetailContent } from "./GeneralDetailContent";
 import { GeneralMobileFeed } from "./GeneralMobileFeed";
 import { GeneralDesktopRoster } from "./GeneralDesktopRoster";
+import { GeneralCompareModal } from "./GeneralCompareModal";
 import {
   SkillLookupModal,
   type SkillLookupTarget,
@@ -33,6 +34,7 @@ interface GeneralsPageProps {
 }
 
 const SORT_OPTIONS = [
+  { key: "cultivation", label: "培养价值" },
   { key: "rating", label: "六维总评" },
   { key: "generalSkill", label: "武将技评分" },
   { key: "advisorSkill", label: "军师技评分" },
@@ -67,8 +69,24 @@ export function GeneralsPage({
   const [lookupTarget, setLookupTarget] = useState<SkillLookupTarget | null>(null);
   const [lookupMasters, setLookupMasters] = useState<SkillMaster[]>([]);
   const [lookupLoading, setLookupLoading] = useState(false);
+  const [compareOpen, setCompareOpen] = useState(false);
+  const [compareLeft, setCompareLeft] = useState<General | null>(null);
+  const [compareRight, setCompareRight] = useState<General | null>(null);
   const lookupReqId = useRef(0);
   const pinnedGeneralIdRef = useRef<number | null>(null);
+
+  const openCompareWith = (g: General) => {
+    setCompareLeft(g);
+    setCompareRight((prev) => {
+      if (prev && prev.id !== g.id) return prev;
+      return (
+        allGenerals.find((x) => x.id !== g.id && x.cultivation.tier === g.cultivation.tier) ??
+        allGenerals.find((x) => x.id !== g.id) ??
+        null
+      );
+    });
+    setCompareOpen(true);
+  };
 
   // External focus jump from CommandPalette or SkillsPage
   useEffect(() => {
@@ -196,9 +214,24 @@ export function GeneralsPage({
                 onQuickAddToSquad(g);
                 setMobileDetailOpen(false);
               }}
+              onOpenCompare={(g) => {
+                setMobileDetailOpen(false);
+                openCompareWith(g);
+              }}
             />
           )}
         </BottomSheet>
+
+        <GeneralCompareModal
+          open={compareOpen}
+          leftGeneral={compareLeft}
+          rightGeneral={compareRight}
+          allGenerals={allGenerals}
+          contained={isSimulatedFrame}
+          onChangeLeft={setCompareLeft}
+          onChangeRight={setCompareRight}
+          onClose={() => setCompareOpen(false)}
+        />
 
         <SkillLookupModal
           target={lookupTarget}
@@ -255,6 +288,7 @@ export function GeneralsPage({
               allGenerals={allGenerals}
               onInspectSkill={handleInspectSkill}
               onAddToSquad={onQuickAddToSquad}
+              onOpenCompare={openCompareWith}
             />
           ) : (
             <EmptyState
@@ -274,6 +308,16 @@ export function GeneralsPage({
           onSelectGeneral={handleJumpToGeneral}
         />
       </aside>
+
+      <GeneralCompareModal
+        open={compareOpen}
+        leftGeneral={compareLeft}
+        rightGeneral={compareRight}
+        allGenerals={allGenerals}
+        onChangeLeft={setCompareLeft}
+        onChangeRight={setCompareRight}
+        onClose={() => setCompareOpen(false)}
+      />
     </div>
   );
 }

@@ -7,6 +7,17 @@ import {
 
 export const SEAL_TIERS = ["无双", "谋主", "良将", "谋士", "裨将", "白身"];
 export const POTENTIAL_TIERS = ["SSS", "SS", "S", "A", "B"];
+export const CULTIVATION_TIER_OPTIONS: Array<{
+  code: string;
+  label: string;
+  color: string;
+}> = [
+  { code: "S", label: "必练核心", color: "#FFD700" },
+  { code: "A", label: "主力培养", color: "#FF8547" },
+  { code: "B_ADV", label: "军师专精", color: "#4DB2F0" },
+  { code: "B", label: "前期过渡", color: "#7CE8A8" },
+  { code: "C", label: "后方看家", color: "#9A8F7D" },
+];
 export const GROWTH_STAGES = [
   "大后期绝顶",
   "后期栋梁",
@@ -36,21 +47,31 @@ export const FILTER_PRESETS: Array<{
   apply: (currentSearch?: string) => GeneralFilterQuery;
 }> = [
   {
-    label: "SSS 顶配名将 (≥90分)",
+    label: "必练核心名将",
     apply: (search) => ({
       ...DEFAULT_GENERAL_FILTER,
       search: search ?? "",
-      minRating: 90,
-      sortBy: "rating",
+      cultivationTiers: ["S"],
+      sortBy: "cultivation",
     }),
   },
   {
-    label: "满槽16技全能神将",
+    label: "双终极绝世神将",
     apply: (search) => ({
       ...DEFAULT_GENERAL_FILTER,
       search: search ?? "",
-      minTotalSkills: 16,
-      sortBy: "rating",
+      onlyUltimateGeneral: true,
+      onlyUltimateAdvisor: true,
+      sortBy: "cultivation",
+    }),
+  },
+  {
+    label: "军师专精候选",
+    apply: (search) => ({
+      ...DEFAULT_GENERAL_FILTER,
+      search: search ?? "",
+      cultivationTiers: ["B_ADV"],
+      sortBy: "advisorSkill",
     }),
   },
   {
@@ -63,30 +84,13 @@ export const FILTER_PRESETS: Array<{
     }),
   },
   {
-    label: "无双猛将 (武≥95)",
+    label: "后方看家避坑清单",
     apply: (search) => ({
       ...DEFAULT_GENERAL_FILTER,
       search: search ?? "",
-      minForce: 95,
-      sortBy: "force",
-    }),
-  },
-  {
-    label: "顶级军师 (智≥92)",
-    apply: (search) => ({
-      ...DEFAULT_GENERAL_FILTER,
-      search: search ?? "",
-      minIntellect: 92,
-      sortBy: "advisorSkill",
-    }),
-  },
-  {
-    label: "中期Lv.28断档避坑",
-    apply: (search) => ({
-      ...DEFAULT_GENERAL_FILTER,
-      search: search ?? "",
-      growthStages: ["中期停滞"],
-      sortBy: "force",
+      cultivationTiers: ["C"],
+      sortBy: "cultivation",
+      sortAsc: true,
     }),
   },
 ];
@@ -95,6 +99,9 @@ export function countActiveFilters(q: GeneralFilterQuery): number {
   let c = 0;
   if (q.sealTiers.length) c += q.sealTiers.length;
   if (q.potentialTiers.length) c += q.potentialTiers.length;
+  if (q.cultivationTiers?.length) c += q.cultivationTiers.length;
+  if (q.onlyUltimateGeneral) c += 1;
+  if (q.onlyUltimateAdvisor) c += 1;
   if (q.growthStages.length) c += q.growthStages.length;
   if (q.capabilityTags.length) c += q.capabilityTags.length;
   if (q.requiredSkill?.trim()) c += 1;
@@ -162,6 +169,86 @@ export function GeneralFilterPanel({
               {p.label}
             </button>
           ))}
+        </div>
+      </div>
+
+      {/* Quick Ultimate Skill Filters */}
+      <div>
+        <div className="mb-1.5 text-[11px] font-semibold text-ink-muted">终极技能快筛</div>
+        <div className="grid grid-cols-2 gap-1.5">
+          <button
+            type="button"
+            aria-pressed={query.onlyUltimateGeneral}
+            onClick={() =>
+              onChange({
+                ...query,
+                onlyUltimateGeneral: !query.onlyUltimateGeneral,
+              })
+            }
+            className={`rounded-md border px-2.5 py-1.5 text-[11px] font-bold transition-colors ${
+              query.onlyUltimateGeneral
+                ? "border-[#FFD700] bg-[#4A3516] text-[#FFD700]"
+                : "border-border-subtle bg-surface-panel text-ink-secondary hover:border-gold hover:text-gold-bright"
+            }`}
+          >
+            ★ 含终极武将技
+          </button>
+          <button
+            type="button"
+            aria-pressed={query.onlyUltimateAdvisor}
+            onClick={() =>
+              onChange({
+                ...query,
+                onlyUltimateAdvisor: !query.onlyUltimateAdvisor,
+              })
+            }
+            className={`rounded-md border px-2.5 py-1.5 text-[11px] font-bold transition-colors ${
+              query.onlyUltimateAdvisor
+                ? "border-military-bright bg-military/35 text-[#E5F4FF]"
+                : "border-border-subtle bg-surface-panel text-ink-secondary hover:border-military-bright hover:text-military-bright"
+            }`}
+          >
+            ★ 含终极军师技
+          </button>
+        </div>
+      </div>
+
+      {/* Cultivation Value Tier Filter */}
+      <div>
+        <div className="mb-1.5 text-[11px] font-semibold text-ink-muted">培养价值定位</div>
+        <div className="flex flex-wrap gap-1.5">
+          {CULTIVATION_TIER_OPTIONS.map((opt) => {
+            const active = (query.cultivationTiers ?? []).includes(opt.code);
+            return (
+              <button
+                key={opt.code}
+                type="button"
+                aria-pressed={active}
+                onClick={() =>
+                  onChange({
+                    ...query,
+                    cultivationTiers: toggleArr(query.cultivationTiers ?? [], opt.code),
+                  })
+                }
+                style={
+                  active
+                    ? {
+                        borderColor: opt.color,
+                        color: opt.color,
+                        backgroundColor: `${opt.color}22`,
+                      }
+                    : undefined
+                }
+                className={`rounded-md border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                  active
+                    ? ""
+                    : "border-border-subtle bg-surface-panel text-ink-secondary hover:border-gold-dim hover:text-ink-primary"
+                }`}
+              >
+                {opt.label}
+              </button>
+            );
+          })}
         </div>
       </div>
 

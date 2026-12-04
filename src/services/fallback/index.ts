@@ -6,14 +6,19 @@ import rawWeapons from "../../../data/Weapons.json";
 import rawHorses from "../../../data/Horses.json";
 import rawBooks from "../../../data/Books.json";
 import rawJewelry from "../../../data/Jewelry.json";
+import rawScenarios from "../../../data/Scenarios.json";
 
 import type {
+  CampaignSave,
+  CampaignStateSnapshot,
   EncyclopediaSnapshot,
   FormationInfo,
   General,
   GeneralFilterQuery,
+  ImportBackupResult,
   ItemCategory,
   ItemInfo,
+  ScenarioInfo,
   SkillCategory,
   SkillInfo,
   SkillMaster,
@@ -25,7 +30,12 @@ import type {
 import { toSimplified } from "./tradToSimp";
 import { getPinyinIndex } from "./pinyin";
 import { enrichSkillWeb } from "./skillEnrich";
-import { evaluateGeneralRatingWeb, evaluatePotentialWeb } from "./rating";
+import {
+  evaluateCultivationWeb,
+  evaluateGeneralRatingWeb,
+  evaluatePotentialWeb,
+} from "./rating";
+import { filterGeneralsLocal } from "../generalFilter";
 import {
   analyzeSquadWeb,
   loadSquadsFromStorage,
@@ -62,6 +72,8 @@ const FORMATION_MATRIX: Record<string, Record<string, number>> = {
 
 const skillKey = (cat: SkillCategory, name: string) => `${cat}:${name}`;
 
+const CAMPAIGN_STORAGE_KEY = "tianjige_campaigns_v1";
+
 let cached: {
   generals: General[];
   generalsById: Map<number, General>;
@@ -71,7 +83,10 @@ let cached: {
   itemsById: Map<number, ItemInfo>;
   formations: FormationInfo[];
   troops: TroopCounterInfo[];
+  scenarios: ScenarioInfo[];
   squads: Squad[];
+  activeCampaignId: string | null;
+  campaigns: CampaignSave[];
 } | null = null;
 
 function initCache() {
@@ -96,7 +111,13 @@ function initCache() {
       proficiencyLevel: 0,
       description: enr.description,
       damageDetail: enr.damageDetail,
+      paramSummary: enr.paramSummary,
       effectTags: enr.effectTags,
+      familyId: enr.familyId,
+      familyName: enr.familyName,
+      tier: enr.tier,
+      maxTier: enr.maxTier,
+      isUltimate: enr.isUltimate,
       masterCount: 0,
     };
     skills.push(info);
@@ -118,7 +139,13 @@ function initCache() {
       proficiencyLevel: r.Level || 0,
       description: enr.description,
       damageDetail: enr.damageDetail,
+      paramSummary: enr.paramSummary,
       effectTags: enr.effectTags,
+      familyId: enr.familyId,
+      familyName: enr.familyName,
+      tier: enr.tier,
+      maxTier: enr.maxTier,
+      isUltimate: enr.isUltimate,
       masterCount: 0,
     };
     skills.push(info);
@@ -147,6 +174,8 @@ function initCache() {
           mpCost: si?.mpCost ?? 20,
           description: si?.description ?? "武将战技",
           damageDetail: si?.damageDetail ?? "",
+          isUltimate: si?.isUltimate ?? false,
+          familyName: si?.familyName ?? null,
         };
       }),
       ...(raw.AdvisorSkillTree || []).map((as_) => {
@@ -160,12 +189,15 @@ function initCache() {
           mpCost: 0,
           description: si?.description ?? "战前军师技",
           damageDetail: si?.damageDetail ?? "",
+          isUltimate: si?.isUltimate ?? false,
+          familyName: si?.familyName ?? null,
         };
       }),
     ].sort((a, b) => a.level - b.level);
 
     const { potential, capabilityTags } = evaluatePotentialWeb(raw.Str, raw.Int, tree);
     const rating = evaluateGeneralRatingWeb(raw.Str, raw.Int, raw.BaseHp, raw.BaseMp, tree);
+    const cultivation = evaluateCultivationWeb(raw.Str, raw.Int, raw.BaseHp, raw.BaseMp, tree);
     return {
       id: raw.Sequence,
       name,
@@ -181,6 +213,7 @@ function initCache() {
       skillTree: tree,
       potential,
       rating,
+      cultivation,
       capabilityTags,
     };
   });
@@ -288,10 +321,123 @@ function initCache() {
       t.category === 1 ? "#4A90E2" : t.category === 2 ? "#E06A3B" : t.category === 3 ? "#48C774" : "#D4A359",
   }));
 
+  const scenarios = rawScenarios as ScenarioInfo[];
   const squads = loadSquadsFromStorage(generals, generalsById, itemsById, formations);
 
-  cached = { generals, generalsById, skills, skillMasters, items, itemsById, formations, troops, squads };
+  let activeCampaignId: string | null = null;
+  let campaigns: CampaignSave[] = [];
+  try {
+    const raw = window.localStorage.getItem(CAMPAIGN_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as { activeCampaignId?: string | null; campaigns?: CampaignSave[] };
+      if (Array.isArray(parsed.campaigns)) {
+        campaigns = parsed.campaigns;
+        activeCampaignId = parsed.activeCampaignId ?? campaigns[0]?.id ?? null;
+      }
+    }
+  } catch {
+    // Ignore storage parse error
+  }
+  if (campaigns.length === 0) {
+    const starter = buildWebCampaign(scenarios, generalsById, 1, "king02_张角");
+    if (starter) {
+      campaigns = [starter];
+      activeCampaignId = starter.id;
+    }
+  }
+
+  cached = {
+    generals,
+    generalsById,
+    skills,
+    skillMasters,
+    items,
+    itemsById,
+    formations,
+    troops,
+    scenarios,
+    squads,
+    activeCampaignId,
+    campaigns,
+  };
   return cached;
+}
+
+function buildWebCampaign(
+  scenarios: ScenarioInfo[],
+  generalsById: Map<number, General>,
+  scenarioId: number,
+  monarchId: string,
+  customName?: string
+): CampaignSave | null {
+  const sc = scenarios.find((s) => s.id === scenarioId);
+  const mon = sc?.monarchs.find((m) => m.id === monarchId || m.name === monarchId);
+  if (!sc || !mon) return null;
+  const owned = mon.initialGeneralIds.filter((id) => generalsById.has(id));
+  const ranked = [...owned].sort(
+    (a, b) =>
+      (generalsById.get(b)?.cultivation.valueScore ?? 0) -
+      (generalsById.get(a)?.cultivation.valueScore ?? 0)
+  );
+  const starterMembers = ranked.slice(0, 5).map((gid) => ({
+    generalId: gid,
+    weaponId: null,
+    horseId: null,
+    bookId: null,
+    roleNote: "",
+  }));
+  return {
+    id: `camp-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    name: customName?.trim() || `${sc.name} · ${mon.name}`,
+    scenarioId: sc.id,
+    scenarioName: sc.name,
+    scenarioYear: sc.year,
+    monarchId: mon.id,
+    monarchName: mon.name,
+    monarchGeneralId: mon.monarchGeneralId ?? null,
+    cities: [...mon.cities],
+    ownedGeneralIds: owned,
+    generalNotes: {},
+    squads: [
+      {
+        id: `sq-${Date.now()}`,
+        name: `${mon.name} · 主战一队`,
+        leaderId: starterMembers[0]?.generalId ?? null,
+        members: starterMembers,
+        formationId: 1,
+        notes: `${sc.name}（${sc.year}年）开局按培养价值整编的首发主力。`,
+        tags: [sc.name, mon.name],
+      },
+    ],
+    updatedAt: Math.floor(Date.now() / 1000),
+  };
+}
+
+function persistWebCampaigns(db: NonNullable<typeof cached>) {
+  try {
+    window.localStorage.setItem(
+      CAMPAIGN_STORAGE_KEY,
+      JSON.stringify({
+        activeCampaignId: db.activeCampaignId,
+        campaigns: db.campaigns,
+      })
+    );
+  } catch {
+    // Ignore quota errors
+  }
+}
+
+function makeCampaignSnapshotWeb(db: NonNullable<typeof cached>): CampaignStateSnapshot {
+  if (!db.campaigns.some((c) => c.id === db.activeCampaignId)) {
+    db.activeCampaignId = db.campaigns[0]?.id ?? null;
+  }
+  return {
+    activeCampaignId: db.activeCampaignId,
+    campaigns: db.campaigns.map((c) => ({
+      campaign: c,
+      analyzedSquads: c.squads.map((sq) => analyzeSquadWeb(sq, db.generalsById, db.itemsById)),
+    })),
+  };
 }
 
 export const webFallbackApi = {
@@ -306,72 +452,15 @@ export const webFallbackApi = {
       items: db.items,
       formations: db.formations,
       troops: db.troops,
+      scenarios: db.scenarios,
       squads: db.squads.map((s) => analyzeSquadWeb(s, db.generalsById, db.itemsById)),
+      campaignState: makeCampaignSnapshotWeb(db),
     };
   },
 
   async queryGenerals(query: GeneralFilterQuery): Promise<General[]> {
     const db = initCache();
-    const rawQ = (query.search || "").trim().toLowerCase();
-    const simpQ = toSimplified(rawQ);
-    const skillQ = toSimplified((query.requiredSkill || "").trim());
-
-    const sealTiers = query.sealTiers.map((s) => toSimplified(s.trim())).filter(Boolean);
-    const potTiers = query.potentialTiers.map((s) => s.trim().toUpperCase()).filter(Boolean);
-    const stages = query.growthStages.map((s) => toSimplified(s.trim())).filter(Boolean);
-    const capTags = query.capabilityTags.map((s) => toSimplified(s.trim())).filter(Boolean);
-
-    const filtered = db.generals.filter((g) => {
-      if (rawQ) {
-        const hit =
-          g.name.includes(simpQ) ||
-          g.traditionalName.toLowerCase().includes(rawQ) ||
-          g.pinyin.includes(rawQ) ||
-          g.skillTree.some((s) => s.skillName.includes(simpQ));
-        if (!hit) return false;
-      }
-      if (sealTiers.length && !sealTiers.includes(g.sealTier)) return false;
-      if (potTiers.length && !potTiers.includes(g.rating.grade) && !potTiers.includes(g.potential.tier)) return false;
-      if (stages.length && !stages.includes(g.potential.growthStage)) return false;
-      if (capTags.length) {
-        const ok = query.matchAllTags
-          ? capTags.every((t) => g.capabilityTags.includes(t))
-          : capTags.some((t) => g.capabilityTags.includes(t));
-        if (!ok) return false;
-      }
-      if (skillQ && !g.skillTree.some((s) => s.skillName.includes(skillQ))) return false;
-      if (query.minForce != null && g.baseForce < query.minForce) return false;
-      if (query.maxForce != null && g.baseForce > query.maxForce) return false;
-      if (query.minIntellect != null && g.baseIntellect < query.minIntellect) return false;
-      if (query.maxIntellect != null && g.baseIntellect > query.maxIntellect) return false;
-      if (query.minMaxSkillLevel != null && g.potential.maxSkillLevel < query.minMaxSkillLevel) return false;
-      if (query.minTotalSkills != null && g.rating.totalSkillCount < query.minTotalSkills) return false;
-      if (query.minRating != null && g.rating.overallScore < query.minRating) return false;
-      return true;
-    });
-
-    const dir = query.sortAsc ? 1 : -1;
-    const sortKey = (query.sortBy || "rating").trim() || "rating";
-    filtered.sort((a, b) => {
-      let diff = 0;
-      switch (sortKey) {
-        case "potential": diff = a.potential.overallScore - b.potential.overallScore; break;
-        case "generalSkill": diff = a.rating.generalSkillScore - b.rating.generalSkillScore; break;
-        case "advisorSkill": diff = a.rating.advisorSkillScore - b.rating.advisorSkillScore; break;
-        case "skillCount": diff = a.rating.totalSkillCount - b.rating.totalSkillCount; break;
-        case "force": diff = a.baseForce - b.baseForce; break;
-        case "intellect": diff = a.baseIntellect - b.baseIntellect; break;
-        case "total": diff = a.baseForce + a.baseIntellect - (b.baseForce + b.baseIntellect); break;
-        case "maxSkillLevel": diff = a.potential.maxSkillLevel - b.potential.maxSkillLevel; break;
-        case "hp": diff = a.baseHp - b.baseHp; break;
-        case "mp": diff = a.baseMp - b.baseMp; break;
-        case "id": diff = a.id - b.id; break;
-        default: diff = a.rating.overallScore - b.rating.overallScore; break;
-      }
-      if (diff !== 0) return diff * dir;
-      return b.baseForce + b.baseIntellect - (a.baseForce + a.baseIntellect) || a.id - b.id;
-    });
-    return filtered;
+    return filterGeneralsLocal(db.generals, query);
   },
 
   async getSkillMasters(skillName: string, category?: SkillCategory): Promise<SkillMaster[]> {
@@ -410,5 +499,109 @@ export const webFallbackApi = {
     db.squads = makeDefaultSquadsWeb(db.generals);
     saveSquadsToStorage(db.squads);
     return db.squads.map((s) => analyzeSquadWeb(s, db.generalsById, db.itemsById));
+  },
+
+  async createCampaign(
+    scenarioId: number,
+    monarchId: string,
+    customName?: string
+  ): Promise<CampaignStateSnapshot> {
+    const db = initCache();
+    const created = buildWebCampaign(db.scenarios, db.generalsById, scenarioId, monarchId, customName);
+    if (!created) throw new Error("未找到对应的历史时期或君主数据");
+    db.campaigns.unshift(created);
+    db.activeCampaignId = created.id;
+    persistWebCampaigns(db);
+    return makeCampaignSnapshotWeb(db);
+  },
+
+  async saveCampaign(campaign: CampaignSave): Promise<CampaignStateSnapshot> {
+    const db = initCache();
+    const next: CampaignSave = {
+      ...campaign,
+      updatedAt: Math.floor(Date.now() / 1000),
+      squads: campaign.squads.map((sq) =>
+        sanitizeSquadWeb(sq, db.generalsById, db.itemsById, db.formations)
+      ),
+    };
+    const idx = db.campaigns.findIndex((c) => c.id === next.id);
+    if (idx >= 0) db.campaigns[idx] = next;
+    else {
+      db.campaigns.unshift(next);
+      db.activeCampaignId = next.id;
+    }
+    persistWebCampaigns(db);
+    return makeCampaignSnapshotWeb(db);
+  },
+
+  async setActiveCampaign(campaignId: string): Promise<CampaignStateSnapshot> {
+    const db = initCache();
+    db.activeCampaignId = campaignId;
+    persistWebCampaigns(db);
+    return makeCampaignSnapshotWeb(db);
+  },
+
+  async deleteCampaign(campaignId: string): Promise<CampaignStateSnapshot> {
+    const db = initCache();
+    db.campaigns = db.campaigns.filter((c) => c.id !== campaignId);
+    persistWebCampaigns(db);
+    return makeCampaignSnapshotWeb(db);
+  },
+
+  async exportBackupJson(): Promise<string> {
+    const db = initCache();
+    return JSON.stringify(
+      {
+        schemaVersion: 1,
+        exportedAt: Math.floor(Date.now() / 1000),
+        activeCampaignId: db.activeCampaignId,
+        campaigns: db.campaigns,
+        templateSquads: db.squads,
+      },
+      null,
+      2
+    );
+  },
+
+  async importBackupJson(json: string, replace: boolean): Promise<ImportBackupResult> {
+    const db = initCache();
+    const parsed = JSON.parse(json) as {
+      schemaVersion?: number;
+      activeCampaignId?: string | null;
+      campaigns?: CampaignSave[];
+      templateSquads?: Squad[];
+    };
+    if (!parsed || typeof parsed.schemaVersion !== "number") {
+      throw new Error("存档 JSON 格式无效");
+    }
+    const incomingCamps = Array.isArray(parsed.campaigns) ? parsed.campaigns : [];
+    const incomingSquads = Array.isArray(parsed.templateSquads)
+      ? parsed.templateSquads.map((s) =>
+          sanitizeSquadWeb(s, db.generalsById, db.itemsById, db.formations)
+        )
+      : [];
+
+    if (replace) {
+      db.campaigns = incomingCamps;
+      db.activeCampaignId = parsed.activeCampaignId ?? incomingCamps[0]?.id ?? null;
+      db.squads = incomingSquads;
+    } else {
+      for (const c of incomingCamps) {
+        const idx = db.campaigns.findIndex((x) => x.id === c.id);
+        if (idx >= 0) db.campaigns[idx] = c;
+        else db.campaigns.push(c);
+      }
+      for (const s of incomingSquads) {
+        const idx = db.squads.findIndex((x) => x.id === s.id);
+        if (idx >= 0) db.squads[idx] = s;
+        else db.squads.push(s);
+      }
+    }
+    persistWebCampaigns(db);
+    saveSquadsToStorage(db.squads);
+    return {
+      campaignState: makeCampaignSnapshotWeb(db),
+      squads: db.squads.map((s) => analyzeSquadWeb(s, db.generalsById, db.itemsById)),
+    };
   },
 };

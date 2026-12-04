@@ -97,6 +97,47 @@ impl SquadManager {
             .collect()
     }
 
+    pub fn raw_squads(&self) -> Vec<Squad> {
+        self.squads.clone()
+    }
+
+    pub fn import_squads(
+        &mut self,
+        incoming: Vec<Squad>,
+        replace: bool,
+        repo: &EncyclopediaRepo,
+    ) -> Result<Vec<SquadAnalysis>, String> {
+        let mut sanitized: Vec<Squad> = Vec::new();
+        for mut sq in incoming {
+            sanitize_squad(&mut sq, repo);
+            if !sanitized.iter().any(|s| s.id == sq.id) {
+                sanitized.push(sq);
+            }
+            if sanitized.len() >= MAX_SQUADS {
+                break;
+            }
+        }
+
+        let prev = self.squads.clone();
+        if replace {
+            self.squads = sanitized;
+        } else {
+            for sq in sanitized {
+                if let Some(pos) = self.squads.iter().position(|x| x.id == sq.id) {
+                    self.squads[pos] = sq;
+                } else if self.squads.len() < MAX_SQUADS {
+                    self.squads.push(sq);
+                }
+            }
+        }
+
+        if let Err(e) = self.persist() {
+            self.squads = prev;
+            return Err(e);
+        }
+        Ok(self.list_analyzed(repo))
+    }
+
     pub fn upsert_squad(
         &mut self,
         mut squad: Squad,

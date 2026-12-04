@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Plus, Trash2, Copy, RotateCcw, Wand2, Eraser } from "lucide-react";
+import { Plus, Trash2, Copy, RotateCcw, Wand2, Eraser, UserPlus, ArrowRightCircle } from "lucide-react";
 import type {
+  CampaignAnalysis,
   FormationInfo,
   General,
   ItemInfo,
@@ -22,12 +23,17 @@ import { SquadMobileView } from "./SquadMobileView";
 import { SquadGeneralDrawer } from "./SquadGeneralDrawer";
 
 interface SquadsPageProps {
+  mode?: "template" | "campaign";
+  campaignLabel?: string;
+  activeCampaign?: CampaignAnalysis | null;
+  onImportTemplateToCampaign?: (squad: Squad, recruitMissing: boolean) => void;
+  onOpenRecruitGeneral?: () => void;
   squads: SquadAnalysis[];
   activeSquadId: string | null;
   onSelectSquad: (id: string) => void;
   onSaveSquad: (squad: Squad) => Promise<SquadAnalysis | void>;
   onDeleteSquad: (squadId: string) => Promise<void>;
-  onResetDefaults: () => Promise<void>;
+  onResetDefaults?: () => Promise<void>;
   onJumpToGeneral?: (generalId: number) => void;
   generals: General[];
   items: ItemInfo[];
@@ -37,6 +43,11 @@ interface SquadsPageProps {
 }
 
 export function SquadsPage({
+  mode = "template",
+  campaignLabel,
+  activeCampaign,
+  onImportTemplateToCampaign,
+  onOpenRecruitGeneral,
   squads,
   activeSquadId,
   onSelectSquad,
@@ -484,7 +495,7 @@ export function SquadsPage({
         onCancel={() => setConfirmResetOpen(false)}
         onConfirm={() => {
           setConfirmResetOpen(false);
-          void onResetDefaults();
+          if (onResetDefaults) void onResetDefaults();
         }}
       />
     </>
@@ -559,7 +570,7 @@ export function SquadsPage({
       <aside className="flex w-[250px] shrink-0 flex-col border-r border-border-subtle bg-[#191410]/94">
         <div className="flex items-center justify-between border-b border-border-subtle px-3.5 py-3">
           <span className="font-serif-cn text-sm font-bold text-gold-bright">
-            我的编队 ({squads.length})
+            {mode === "campaign" ? "本势力编队" : "模板编队"} ({squads.length})
           </span>
           <div className="flex gap-1.5">
             <button
@@ -569,15 +580,17 @@ export function SquadsPage({
             >
               <Plus className="h-3 w-3" aria-hidden="true" /> 新建
             </button>
-            <button
-              type="button"
-              onClick={() => setConfirmResetOpen(true)}
-              aria-label="恢复经典预设编队"
-              title="恢复经典预设编队"
-              className="rounded-md border border-border-default bg-surface-card p-1.5 text-ink-secondary hover:border-gold hover:text-gold-bright"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-            </button>
+            {onResetDefaults && (
+              <button
+                type="button"
+                onClick={() => setConfirmResetOpen(true)}
+                aria-label="恢复经典预设编队"
+                title="恢复经典预设编队"
+                className="rounded-md border border-border-default bg-surface-card p-1.5 text-ink-secondary hover:border-gold hover:text-gold-bright"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+              </button>
+            )}
           </div>
         </div>
 
@@ -619,6 +632,73 @@ export function SquadsPage({
       <section className="min-w-0 flex-1 overflow-y-auto p-5">
         {activeAnalysis ? (
           <div className="mx-auto max-w-4xl space-y-4">
+            {/* Template Mode: Active Campaign Ownership Match & One-Click Import */}
+            {mode === "template" && activeCampaign && onImportTemplateToCampaign && (() => {
+              const ownedSet = new Set(activeCampaign.campaign.ownedGeneralIds);
+              const ownedMembers = activeAnalysis.members.filter((m) =>
+                ownedSet.has(m.general.id)
+              );
+              const missingMembers = activeAnalysis.members.filter(
+                (m) => !ownedSet.has(m.general.id)
+              );
+              return (
+                <div className="rounded-xl border border-gold/50 bg-gradient-to-r from-[#2B2016] to-[#1E1914] p-3.5 space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="text-xs">
+                      <span className="font-serif-cn font-bold text-gold-bright">
+                        对照当前君主档「{activeCampaign.campaign.name}」：
+                      </span>
+                      <span className="ml-1.5 font-mono font-bold text-jade-bright">
+                        已拥有 {ownedMembers.length} / {activeAnalysis.members.length} 将
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {ownedMembers.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onImportTemplateToCampaign(activeAnalysis.squad, false)
+                          }
+                          className="inline-flex items-center gap-1 rounded-md border border-gold/60 bg-surface-active px-2.5 py-1 text-[11px] font-bold text-gold-bright hover:border-[#FFD700]"
+                        >
+                          <ArrowRightCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                          按已拥有导入势力编队
+                        </button>
+                      )}
+                      {missingMembers.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onImportTemplateToCampaign(activeAnalysis.squad, true)
+                          }
+                          className="btn-cinnabar inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-bold"
+                        >
+                          完整导入（缺将同步入麾下）
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5 text-[11px]">
+                    {activeAnalysis.members.map((m) => {
+                      const has = ownedSet.has(m.general.id);
+                      return (
+                        <span
+                          key={m.general.id}
+                          className={`rounded-md border px-2 py-0.5 font-medium ${
+                            has
+                              ? "border-[#2D6A44] bg-[#163120] text-jade-bright"
+                              : "border-dashed border-cinnabar/60 bg-[#2E1616] text-cinnabar-bright"
+                          }`}
+                        >
+                          {m.general.name} · {has ? "已有" : "未得"}
+                        </span>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })()}
+
             <div className="card-surface rounded-xl p-4 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2.5">
                 <input
@@ -816,24 +896,38 @@ export function SquadsPage({
 
       {/* Right Live Recruitment Pool */}
       <aside className="flex w-[348px] shrink-0 flex-col border-l border-border-subtle bg-[#191410]/94">
-        <div className="flex items-center justify-between border-b border-border-subtle px-4 py-3">
-          <div>
-            <div className="font-serif-cn text-sm font-bold text-gold-bright">
-              名将征召池 ({recruitPoolCount})
+        <div className="flex items-center justify-between gap-2 border-b border-border-subtle px-4 py-3">
+          <div className="min-w-0">
+            <div className="truncate font-serif-cn text-sm font-bold text-gold-bright">
+              {mode === "campaign"
+                ? `${campaignLabel ?? "麾下"}待命将 (${recruitPoolCount})`
+                : `全图鉴征召池 (${recruitPoolCount})`}
             </div>
             <div className="text-[11px] text-ink-muted">
               点击查档案 · 点「+征召」或拖拽入阵位
             </div>
           </div>
-          {recruitTag !== "全部" && (
-            <button
-              type="button"
-              onClick={() => setRecruitTag("全部")}
-              className="rounded border border-gold/50 bg-surface-active px-2 py-0.5 text-[10px] font-medium text-gold-bright"
-            >
-              {recruitTag} ✕
-            </button>
-          )}
+          <div className="flex shrink-0 items-center gap-1.5">
+            {mode === "campaign" && onOpenRecruitGeneral && (
+              <button
+                type="button"
+                onClick={onOpenRecruitGeneral}
+                className="inline-flex items-center gap-1 rounded-md border border-gold/60 bg-surface-active px-2 py-1 text-[10.5px] font-bold text-gold-bright hover:border-[#FFD700]"
+              >
+                <UserPlus className="h-3 w-3" aria-hidden="true" />
+                招募新将
+              </button>
+            )}
+            {recruitTag !== "全部" && (
+              <button
+                type="button"
+                onClick={() => setRecruitTag("全部")}
+                className="rounded border border-gold/50 bg-surface-active px-2 py-0.5 text-[10px] font-medium text-gold-bright"
+              >
+                {recruitTag} ✕
+              </button>
+            )}
+          </div>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto p-3">
           <RecruitPoolPanel

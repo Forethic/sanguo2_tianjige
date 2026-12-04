@@ -176,8 +176,9 @@ export function GeneralDesktopRoster({
                   <th className="px-2 py-2.5 font-semibold text-right">武力</th>
                   <th className="px-2 py-2.5 font-semibold text-right">智力</th>
                   <th className="px-2 py-2.5 font-semibold text-right">技能数</th>
+                  <th className="px-2 py-2.5 font-semibold">培养价值</th>
                   <th className="px-2 py-2.5 font-semibold">六维总评</th>
-                  <th className="px-2 py-2.5 font-semibold">定位与特质</th>
+                  <th className="px-2 py-2.5 font-semibold">定位与终极技</th>
                   <th className="py-2.5 pl-2 pr-4 font-semibold text-right">编队</th>
                 </tr>
               </thead>
@@ -237,6 +238,21 @@ export function GeneralDesktopRoster({
                           ({g.rating.generalSkillCount}+{g.rating.advisorSkillCount})
                         </span>
                       </td>
+                      <td className="px-2 py-2 whitespace-nowrap">
+                        <span
+                          className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10.5px] font-bold"
+                          style={{
+                            color: g.cultivation.tierColor,
+                            backgroundColor: `${g.cultivation.tierColor}1E`,
+                            border: `1px solid ${g.cultivation.tierColor}55`,
+                          }}
+                        >
+                          <span>{g.cultivation.tierLabel}</span>
+                          <span className="font-mono text-[10px]">
+                            {g.cultivation.valueScore}
+                          </span>
+                        </span>
+                      </td>
                       <td className="px-2 py-2">
                         <PotentialPill
                           tier={g.rating.grade}
@@ -249,14 +265,23 @@ export function GeneralDesktopRoster({
                           <span className="rounded border border-gold/40 bg-surface-active/60 px-1.5 py-0.5 text-[10px] font-medium text-gold-bright">
                             {g.rating.archetype}
                           </span>
-                          {g.potential.highlightBadges.slice(0, 1).map((b) => (
+                          {g.cultivation.ultimateSkills.slice(0, 1).map((u) => (
                             <span
-                              key={b}
-                              className="rounded border border-border-subtle bg-surface-base px-1.5 py-0.5 text-[10px] text-ink-secondary"
+                              key={u}
+                              className="rounded border border-[#FFD700]/55 bg-[#4A3516]/85 px-1.5 py-0.5 text-[10px] font-bold text-[#FFD700]"
                             >
-                              {b}
+                              ★{u}
                             </span>
                           ))}
+                          {g.cultivation.ultimateSkills.length === 0 &&
+                            g.potential.highlightBadges.slice(0, 1).map((b) => (
+                              <span
+                                key={b}
+                                className="rounded border border-border-subtle bg-surface-base px-1.5 py-0.5 text-[10px] text-ink-secondary"
+                              >
+                                {b}
+                              </span>
+                            ))}
                         </div>
                       </td>
                       <td className="py-2 pl-2 pr-4 text-right">

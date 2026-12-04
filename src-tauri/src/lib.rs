@@ -1,3 +1,4 @@
+pub mod campaign;
 pub mod filter;
 pub mod models;
 pub mod pinyin;
@@ -12,10 +13,12 @@ use std::sync::Mutex;
 use serde::Serialize;
 use tauri::{Manager, State};
 
+use crate::campaign::{now_unix_secs, CampaignManager};
 use crate::filter::filter_generals;
 use crate::models::{
-    FormationInfo, General, GeneralFilterQuery, ItemInfo, SkillCategory, SkillInfo, SkillMaster,
-    Squad, SquadAnalysis, TroopCounterInfo,
+    BackupPayload, CampaignSave, CampaignStateSnapshot, FormationInfo, General, GeneralFilterQuery,
+    ItemInfo, ScenarioInfo, SkillCategory, SkillInfo, SkillMaster, Squad, SquadAnalysis,
+    TroopCounterInfo,
 };
 use crate::repository::EncyclopediaRepo;
 use crate::squad::SquadManager;
@@ -23,6 +26,7 @@ use crate::squad::SquadManager;
 pub struct AppState {
     pub repo: EncyclopediaRepo,
     pub squad_manager: Mutex<SquadManager>,
+    pub campaign_manager: Mutex<CampaignManager>,
 }
 
 #[derive(Serialize)]
@@ -35,7 +39,9 @@ struct BorrowedSnapshot<'a> {
     items: &'a [ItemInfo],
     formations: &'a [FormationInfo],
     troops: &'a [TroopCounterInfo],
+    scenarios: &'a [ScenarioInfo],
     squads: &'a [SquadAnalysis],
+    campaign_state: &'a CampaignStateSnapshot,
 }
 
 fn current_platform() -> (&'static str, &'static str) {
@@ -57,6 +63,11 @@ async fn get_bootstrap_data(
         .lock()
         .map_err(|_| "编队状态锁异常".to_string())?
         .list_analyzed(&state.repo);
+    let campaign_state = state
+        .campaign_manager
+        .lock()
+        .map_err(|_| "君主存档锁异常".to_string())?
+        .snapshot(&state.repo);
 
     // Zero-clone borrowed serialization directly into raw JSON bytes off the main UI thread
     let snapshot = BorrowedSnapshot {
@@ -67,7 +78,9 @@ async fn get_bootstrap_data(
         items: &state.repo.items,
         formations: &state.repo.formations,
         troops: &state.repo.troops,
+        scenarios: &state.repo.scenarios,
         squads: &squads,
+        campaign_state: &campaign_state,
     };
     let json = serde_json::to_string(&snapshot)
         .map_err(|e| format!("典籍快照序列化失败: {}", e))?;
@@ -127,6 +140,130 @@ fn reset_default_squads(state: State<'_, AppState>) -> Result<Vec<SquadAnalysis>
 }
 
 #[tauri::command]
+fn list_campaigns(state: State<'_, AppState>) -> Result<CampaignStateSnapshot, String> {
+    let mgr = state
+        .campaign_manager
+        .lock()
+        .map_err(|_| "君主存档锁异常".to_string())?;
+    Ok(mgr.snapshot(&state.repo))
+}
+
+#[tauri::command]
+fn create_campaign(
+    scenario_id: u8,
+    monarch_id: String,
+    custom_name: Option<String>,
+    state: State<'_, AppState>,
+) -> Result<CampaignStateSnapshot, String> {
+    let mut mgr = state
+        .campaign_manager
+        .lock()
+        .map_err(|_| "君主存档锁异常".to_string())?;
+    mgr.create_campaign(&state.repo, scenario_id, &monarch_id, custom_name)
+}
+
+#[tauri::command]
+fn save_campaign(
+    campaign: CampaignSave,
+    state: State<'_, AppState>,
+) -> Result<CampaignStateSnapshot, String> {
+    let mut mgr = state
+        .campaign_manager
+        .lock()
+        .map_err(|_| "君主存档锁异常".to_string())?;
+    mgr.upsert_campaign(campaign, &state.repo)
+}
+
+#[tauri::command]
+fn set_active_campaign(
+    campaign_id: String,
+    state: State<'_, AppState>,
+) -> Result<CampaignStateSnapshot, String> {
+    let mut mgr = state
+        .campaign_manager
+        .lock()
+        .map_err(|_| "君主存档锁异常".to_string())?;
+    mgr.set_active_campaign(&campaign_id, &state.repo)
+}
+
+#[tauri::command]
+fn delete_campaign(
+    campaign_id: String,
+    state: State<'_, AppState>,
+) -> Result<CampaignStateSnapshot, String> {
+    let mut mgr = state
+        .campaign_manager
+        .lock()
+        .map_err(|_| "君主存档锁异常".to_string())?;
+    mgr.delete_campaign(&campaign_id, &state.repo)
+}
+
+#[tauri::command]
+fn export_backup_json(state: State<'_, AppState>) -> Result<String, String> {
+    let template_squads = state
+        .squad_manager
+        .lock()
+        .map_err(|_| "编队状态锁异常".to_string())?
+        .raw_squads();
+    let (active_campaign_id, campaigns) = state
+        .campaign_manager
+        .lock()
+        .map_err(|_| "君主存档锁异常".to_string())?
+        .raw_campaigns();
+    let payload = BackupPayload {
+        schema_version: 1,
+        exported_at: now_unix_secs(),
+        active_campaign_id,
+        campaigns,
+        template_squads,
+    };
+    serde_json::to_string_pretty(&payload).map_err(|e| format!("导出存档 JSON 失败: {}", e))
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ImportBackupResult {
+    campaign_state: CampaignStateSnapshot,
+    squads: Vec<SquadAnalysis>,
+}
+
+#[tauri::command]
+fn import_backup_json(
+    json: String,
+    replace: bool,
+    state: State<'_, AppState>,
+) -> Result<ImportBackupResult, String> {
+    let payload: BackupPayload = serde_json::from_str(json.trim_start_matches('\u{feff}'))
+        .map_err(|e| format!("存档 JSON 格式无效: {}", e))?;
+    if payload.schema_version == 0 || payload.schema_version > 2 {
+        return Err(format!("不支持的存档版本号: v{}", payload.schema_version));
+    }
+    let campaign_state = {
+        let mut cmgr = state
+            .campaign_manager
+            .lock()
+            .map_err(|_| "君主存档锁异常".to_string())?;
+        cmgr.import_campaigns(
+            payload.campaigns,
+            payload.active_campaign_id,
+            replace,
+            &state.repo,
+        )?
+    };
+    let squads = {
+        let mut smgr = state
+            .squad_manager
+            .lock()
+            .map_err(|_| "编队状态锁异常".to_string())?;
+        smgr.import_squads(payload.template_squads, replace, &state.repo)?
+    };
+    Ok(ImportBackupResult {
+        campaign_state,
+        squads,
+    })
+}
+
+#[tauri::command]
 fn show_main_window(window: tauri::WebviewWindow) {
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
     {
@@ -175,10 +312,12 @@ pub fn run() {
         .setup(|app| {
             let repo = EncyclopediaRepo::load();
             let app_data_dir = app.path().app_data_dir().ok();
-            let squad_manager = SquadManager::load(&repo, app_data_dir);
+            let squad_manager = SquadManager::load(&repo, app_data_dir.clone());
+            let campaign_manager = CampaignManager::load(&repo, app_data_dir);
             app.manage(AppState {
                 repo,
                 squad_manager: Mutex::new(squad_manager),
+                campaign_manager: Mutex::new(campaign_manager),
             });
 
             // Safety net: ensure window is always revealed even if frontend fails early
@@ -203,6 +342,13 @@ pub fn run() {
             save_squad,
             delete_squad,
             reset_default_squads,
+            list_campaigns,
+            create_campaign,
+            save_campaign,
+            set_active_campaign,
+            delete_campaign,
+            export_backup_json,
+            import_backup_json,
             show_main_window,
             is_fullscreen,
             set_fullscreen,
@@ -460,6 +606,134 @@ mod tests {
         let recovered = SquadManager::load(&repo, Some(temp_dir.clone()));
         assert_eq!(recovered.list_analyzed(&repo).len(), 5);
         assert!(temp_dir.join("squads_v2.json.corrupt.bak").exists());
+
+        let _ = std::fs::remove_dir_all(&temp_dir);
+    }
+
+    #[test]
+    fn skill_evolution_chains_and_concrete_parameters_are_complete() {
+        let repo = EncyclopediaRepo::load();
+        assert_eq!(repo.skills.len(), 177, "110 general + 67 advisor skills");
+
+        // Verify 旋灯火 -> 烈火旋灯 -> 神火旋张 -> 神火怒张 chain
+        let fire_wheel: Vec<&SkillInfo> = repo
+            .skills
+            .iter()
+            .filter(|s| s.family_id.as_deref() == Some("gen_fire_wheel"))
+            .collect();
+        assert_eq!(fire_wheel.len(), 4);
+        assert!(fire_wheel.iter().any(|s| s.name == "旋灯火" && s.tier == 1 && !s.is_ultimate));
+        assert!(fire_wheel.iter().any(|s| s.name == "烈火旋灯" && s.tier == 2));
+        assert!(fire_wheel.iter().any(|s| s.name == "神火旋张" && s.tier == 3));
+        assert!(fire_wheel.iter().any(|s| s.name == "神火怒张" && s.tier == 4 && s.is_ultimate));
+
+        // Verify 伏兵班阵 & 伏兵连阵 have concrete soldier counts
+        let banzhen = repo
+            .skills
+            .iter()
+            .find(|s| s.category == SkillCategory::General && s.name == "伏兵班阵")
+            .unwrap();
+        assert!(banzhen.param_summary.contains("16"), "伏兵班阵 should mention 16 soldiers");
+        let lianzhen = repo
+            .skills
+            .iter()
+            .find(|s| s.category == SkillCategory::General && s.name == "伏兵连阵")
+            .unwrap();
+        assert!(lianzhen.is_ultimate);
+        assert!(lianzhen.param_summary.contains("30"));
+
+        // Verify 恢复技力(初)->(中)->(高) advisor chain
+        let regen_mp: Vec<&SkillInfo> = repo
+            .skills
+            .iter()
+            .filter(|s| s.family_id.as_deref() == Some("adv_regen_mp"))
+            .collect();
+        assert_eq!(regen_mp.len(), 3);
+        assert!(regen_mp.iter().any(|s| s.name == "恢复技力(高)" && s.tier == 3 && s.is_ultimate));
+    }
+
+    #[test]
+    fn cultivation_value_distinguishes_core_legends_from_keepers() {
+        let repo = EncyclopediaRepo::load();
+
+        let liushan = repo.get_general_by_name("刘禅").unwrap();
+        assert_eq!(liushan.cultivation.tier, "C", "刘禅 must be 后方看家 (C)");
+        assert_eq!(liushan.cultivation.tier_label, "后方看家");
+        assert!(liushan.cultivation.role_advice.contains("后方"));
+
+        for name in ["诸葛亮", "关羽", "吕布", "张角"] {
+            let g = repo.get_general_by_name(name).unwrap();
+            assert_eq!(
+                g.cultivation.tier, "S",
+                "{} must be 必练核心 (S), got {} ({})",
+                name, g.cultivation.tier, g.cultivation.value_score
+            );
+        }
+
+        // Verify ultimate general & advisor filters work
+        let ult_gen = filter_generals(
+            &repo.generals,
+            &GeneralFilterQuery {
+                only_ultimate_general: true,
+                ..Default::default()
+            },
+        );
+        assert!(!ult_gen.is_empty());
+        assert!(ult_gen.iter().all(|g| g.cultivation.has_ultimate_general_skill));
+        assert!(!ult_gen.iter().any(|g| g.name == "刘禅"));
+
+        let ult_adv = filter_generals(
+            &repo.generals,
+            &GeneralFilterQuery {
+                only_ultimate_advisor: true,
+                ..Default::default()
+            },
+        );
+        assert!(ult_adv.iter().any(|g| g.name == "诸葛亮"));
+        assert!(ult_adv.iter().any(|g| g.name == "张角"));
+    }
+
+    #[test]
+    fn scenarios_and_multi_monarch_campaigns_persist_and_switch() {
+        let repo = EncyclopediaRepo::load();
+        assert_eq!(repo.scenarios.len(), 5);
+        let sc1 = &repo.scenarios[0];
+        assert_eq!(sc1.name, "黄巾之乱");
+        let zj = sc1.monarchs.iter().find(|m| m.name == "张角").unwrap();
+        assert_eq!(zj.initial_general_ids.len(), 17);
+        assert!(zj.cities.contains(&"平原".to_string()));
+
+        let temp_dir = std::env::temp_dir().join(format!("tianjige_camp_{}", uuid::Uuid::new_v4()));
+        let mut cmgr = CampaignManager::load(&repo, Some(temp_dir.clone()));
+        let snap1 = cmgr.snapshot(&repo);
+        assert_eq!(snap1.campaigns.len(), 1);
+        let first_id = snap1.active_campaign_id.clone().unwrap();
+
+        // Create second campaign (Scenario 2 刘备)
+        let sc2 = &repo.scenarios[1];
+        let liubei_m = sc2.monarchs.iter().find(|m| m.name == "刘备").unwrap();
+        let snap2 = cmgr
+            .create_campaign(&repo, 2, &liubei_m.id, Some("讨伐董卓·刘备测试档".to_string()))
+            .unwrap();
+        assert_eq!(snap2.campaigns.len(), 2);
+        let second_id = snap2.active_campaign_id.clone().unwrap();
+        assert_ne!(first_id, second_id);
+
+        // Recruit a new general (诸葛亮) into second campaign & switch back to first
+        let zgl = repo.get_general_by_name("诸葛亮").unwrap();
+        let mut lb_save = snap2.campaigns[0].campaign.clone();
+        lb_save.owned_general_ids.push(zgl.id);
+        let snap3 = cmgr.upsert_campaign(lb_save, &repo).unwrap();
+        assert!(snap3.campaigns[0].campaign.owned_general_ids.contains(&zgl.id));
+
+        let snap4 = cmgr.set_active_campaign(&first_id, &repo).unwrap();
+        assert_eq!(snap4.active_campaign_id.as_deref(), Some(first_id.as_str()));
+
+        // Reload from disk and verify both campaigns survived intact
+        let reloaded = CampaignManager::load(&repo, Some(temp_dir.clone()));
+        let snap5 = reloaded.snapshot(&repo);
+        assert_eq!(snap5.campaigns.len(), 2);
+        assert_eq!(snap5.active_campaign_id.as_deref(), Some(first_id.as_str()));
 
         let _ = std::fs::remove_dir_all(&temp_dir);
     }

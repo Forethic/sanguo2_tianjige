@@ -21,6 +21,9 @@ export function filterGeneralsLocal(
   const potTiers = query.potentialTiers
     .map((s) => s.trim().toUpperCase())
     .filter(Boolean);
+  const cultTiers = (query.cultivationTiers ?? [])
+    .map((s) => s.trim().toUpperCase())
+    .filter(Boolean);
   const stages = query.growthStages
     .map((s) => toSimplified(s.trim()))
     .filter(Boolean);
@@ -43,6 +46,15 @@ export function filterGeneralsLocal(
       !potTiers.includes(g.rating.grade) &&
       !potTiers.includes(g.potential.tier)
     ) {
+      return false;
+    }
+    if (cultTiers.length && !cultTiers.includes(g.cultivation.tier)) {
+      return false;
+    }
+    if (query.onlyUltimateGeneral && !g.cultivation.hasUltimateGeneralSkill) {
+      return false;
+    }
+    if (query.onlyUltimateAdvisor && !g.cultivation.hasUltimateAdvisorSkill) {
       return false;
     }
     if (stages.length && !stages.includes(g.potential.growthStage)) return false;
@@ -81,6 +93,9 @@ export function filterGeneralsLocal(
   filtered.sort((a, b) => {
     let diff = 0;
     switch (sortKey) {
+      case "cultivation":
+        diff = a.cultivation.valueScore - b.cultivation.valueScore;
+        break;
       case "potential":
         diff = a.potential.overallScore - b.potential.overallScore;
         break;

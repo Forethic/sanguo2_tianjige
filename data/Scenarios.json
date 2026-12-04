@@ -1,0 +1,4476 @@
+[
+  {
+    "id": 1,
+    "name": "黄巾之乱",
+    "year": 184,
+    "description": "东汉末年苍天已死，张角率黄巾起义席卷中原，群雄初露锋芒。",
+    "monarchs": [
+      {
+        "id": "king01_何进",
+        "section": "KING01",
+        "name": "何进",
+        "monarchGeneralId": 65,
+        "flagNum": 26,
+        "cities": [
+          "洛阳",
+          "弘农",
+          "长安"
+        ],
+        "initialGeneralIds": [
+          65,
+          28,
+          62,
+          83,
+          114,
+          158,
+          220,
+          224,
+          239,
+          265,
+          279,
+          286,
+          314,
+          317,
+          344,
+          357,
+          366
+        ],
+        "initialAssignments": [
+          {
+            "generalId": 65,
+            "city": "洛阳"
+          },
+          {
+            "generalId": 28,
+            "city": "洛阳"
+          },
+          {
+            "generalId": 62,
+            "city": "长安"
+          },
+          {
+            "generalId": 83,
+            "city": "弘农"
+          },
+          {
+            "generalId": 114,
+            "city": "弘农"
+          },
+          {
+            "generalId": 158,
+            "city": "洛阳"
+          },
+          {
+            "generalId": 220,
+            "city": "洛阳"
+          },
+          {
+            "generalId": 224,
+            "city": "长安"
+          },
+          {
+            "generalId": 239,
+            "city": "弘农"
+          },
+          {
+            "generalId": 265,
+            "city": "长安"
+          },
+          {
+            "generalId": 279,
+            "city": "弘农"
+          },
+          {
+            "generalId": 286,
+            "city": "长安"
+          },
+          {
+            "generalId": 314,
+            "city": "洛阳"
+          },
+          {
+            "generalId": 317,
+            "city": "洛阳"
+          },
+          {
+            "generalId": 344,
+            "city": "洛阳"
+          },
+          {
+            "generalId": 357,
+            "city": "洛阳"
+          },
+          {
+            "generalId": 366,
+            "city": "长安"
+          }
+        ]
+      },
+      {
+        "id": "king02_张角",
+        "section": "KING02",
+        "name": "张角",
+        "monarchGeneralId": 181,
+        "flagNum": 9,
+        "cities": [
+          "南皮",
+          "平原",
+          "陈留",
+          "许昌",
+          "汝南",
+          "宛"
+        ],
+        "initialGeneralIds": [
+          181,
+          15,
+          66,
+          98,
+          190,
+          205,
+          206,
+          261,
+          301,
+          304,
+          307,
+          308,
+          325,
+          354,
+          368,
+          391,
+          399
+        ],
+        "initialAssignments": [
+          {
+            "generalId": 181,
+            "city": "平原"
+          },
+          {
+            "generalId": 15,
+            "city": "许昌"
+          },
+          {
+            "generalId": 66,
+            "city": "许昌"
+          },
+          {
+            "generalId": 98,
+            "city": "陈留"
+          },
+          {
+            "generalId": 190,
+            "city": "许昌"
+          },
+          {
+            "generalId": 205,
+            "city": "许昌"
+          },
+          {
+            "generalId": 206,
+            "city": "陈留"
+          },
+          {
+            "generalId": 261,
+            "city": "南皮"
+          },
+          {
+            "generalId": 301,
+            "city": "平原"
+          },
+          {
+            "generalId": 304,
+            "city": "汝南"
+          },
+          {
+            "generalId": 307,
+            "city": "平原"
+          },
+          {
+            "generalId": 308,
+            "city": "宛"
+          },
+          {
+            "generalId": 325,
+            "city": "汝南"
+          },
+          {
+            "generalId": 354,
+            "city": "南皮"
+          },
+          {
+            "generalId": 368,
+            "city": "宛"
+          },
+          {
+            "generalId": 391,
+            "city": "陈留"
+          },
+          {
+            "generalId": 399,
+            "city": "汝南"
+          }
+        ]
+      },
+      {
+        "id": "king03_孙坚",
+        "section": "KING03",
+        "name": "孙坚",
+        "monarchGeneralId": 135,
+        "flagNum": 17,
+        "cities": [
+          "下邳"
+        ],
+        "initialGeneralIds": [
+          135,
+          58,
+          141,
+          150,
+          260,
+          273,
+          371
+        ],
+        "initialAssignments": [
+          {
+            "generalId": 135,
+            "city": "下邳"
+          },
+          {
+            "generalId": 58,
+            "city": "下邳"
+          },
+          {
+            "generalId": 141,
+            "city": "下邳"
+          },
+          {
+            "generalId": 150,
+            "city": "下邳"
+          },
+          {
+            "generalId": 260,
+            "city": "下邳"
+          },
+          {
+            "generalId": 273,
+            "city": "下邳"
+          },
+          {
+            "generalId": 371,
+            "city": "下邳"
+          }
+        ]
+      },
+      {
+        "id": "king04_董卓",
+        "section": "KING04",
+        "name": "董卓",
+        "monarchGeneralId": 284,
+        "flagNum": 4,
+        "cities": [
+          "西凉"
+        ],
+        "initialGeneralIds": [
+          284,
+          84,
+          85,
+          147,
+          200,
+          203,
+          231,
+          264,
+          287,
+          332
+        ],
+        "initialAssignments": [
+          {
+            "generalId": 284,
+            "city": "西凉"
+          },
+          {
+            "generalId": 84,
+            "city": "西凉"
+          },
+          {
+            "generalId": 85,
+            "city": "西凉"
+          },
+          {
+            "generalId": 147,
+            "city": "西凉"
+          },
+          {
+            "generalId": 200,
+            "city": "西凉"
+          },
+          {
+            "generalId": 203,
+            "city": "西凉"
+          },
+          {
+            "generalId": 231,
+            "city": "西凉"
+          },
+          {
+            "generalId": 264,
+            "city": "西凉"
+          },
+          {
+            "generalId": 287,
+            "city": "西凉"
+          },
+          {
+            "generalId": 332,
+            "city": "西凉"
+          }
+        ]
+      },
+      {
+        "id": "king05_丁原",
+        "section": "KING05",
+        "name": "丁原",
+        "monarchGeneralId": 2,
+        "flagNum": 16,
+        "cities": [
+          "新野"
+        ],
+        "initialGeneralIds": [
+          2,
+          72,
+          199
+        ],
+        "initialAssignments": [
+          {
+            "generalId": 2,
+            "city": "新野"
+          },
+          {
+            "generalId": 72,
+            "city": "新野"
+          },
+          {
+            "generalId": 199,
+            "city": "新野"
+          }
+        ]
+      },
+      {
+        "id": "king06_公孙瓒",
+        "section": "KING06",
+        "name": "公孙瓒",
+        "monarchGeneralId": 14,
+        "flagNum": 6,
+        "cities": [
+          "北平"
+        ],
+        "initialGeneralIds": [
+          14,
+          13,
+          393
+        ],
+        "initialAssignments": [
+          {
+            "generalId": 14,
+            "city": "北平"
+          },
+          {
+            "generalId": 13,
+            "city": "北平"
+          },
+          {
+            "generalId": 393,
+            "city": "北平"
+          }
+        ]
+      },
+      {
+        "id": "king07_刘焉",
+        "section": "KING07",
+        "name": "刘焉",
+        "monarchGeneralId": 320,
+        "flagNum": 3,
+        "cities": [
+          "代县"
+        ],
+        "initialGeneralIds": [
+          320,
+          188,
+          297,
+          321,
+          326,
+          385
+        ],
+        "initialAssignments": [
+          {
+            "generalId": 320,
+            "city": "代县"
+          },
+          {
+            "generalId": 188,
+            "city": "代县"
+          },
+          {
+            "generalId": 297,
+            "city": "代县"
+          },
+          {
+            "generalId": 321,
+            "city": "代县"
+          },
+          {
+            "generalId": 326,
+            "city": "代县"
+          },
+          {
+            "generalId": 385,
+            "city": "代县"
+          }
+        ]
+      },
+      {
+        "id": "king08_韩馥",
+        "section": "KING08",
+        "name": "韩馥",
+        "monarchGeneralId": 374,
+        "flagNum": 13,
+        "cities": [
+          "邺"
+        ],
+        "initialGeneralIds": [
+          374,
+          93,
+          334
+        ],
+        "initialAssignments": [
+          {
+            "generalId": 374,
+            "city": "邺"
+          },
+          {
+            "generalId": 93,
+            "city": "邺"
+          },
+          {
+            "generalId": 334,
+            "city": "邺"
+          }
+        ]
+      },
+      {
+        "id": "king09_龚景",
+        "section": "KING09",
+        "name": "龚景",
+        "monarchGeneralId": 400,
+        "flagNum": 23,
+        "cities": [
+          "北海"
+        ],
+        "initialGeneralIds": [
+          400,
+          18,
+          105
+        ],
+        "initialAssignments": [
+          {
+            "generalId": 400,
+            "city": "北海"
+          },
+          {
+            "generalId": 18,
+            "city": "北海"
+          },
+          {
+            "generalId": 105,
+            "city": "北海"
+          }
+        ]
+      },
+      {
+        "id": "king10_乔玄",
+        "section": "KING10",
+        "name": "乔玄",
+        "monarchGeneralId": 255,
+        "flagNum": 15,
+        "cities": [
+          "濮阳"
+        ],
+        "initialGeneralIds": [
+          255,
+          256
+        ],
+        "initialAssignments": [
+          {
+            "generalId": 255,
+            "city": "濮阳"
+          },
+          {
+            "generalId": 256,
+            "city": "濮阳"
+          }
+        ]
+      },
+      {
+        "id": "king11_陶谦",
+        "section": "KING11",
+        "name": "陶谦",
+        "monarchGeneralId": 249,
+        "flagNum": 19,
+        "cities": [
+          "徐州"
+        ],
+        "initialGeneralIds": [
+          249,
+          31,
+          362
+        ],
+        "initialAssignments": [
+          {
+            "generalId": 249,
+            "city": "徐州"
+          },
+          {
+            "generalId": 31,
+            "city": "徐州"
+          },
+          {
+            "generalId": 362,
+            "city": "徐州"
+          }
+        ]
+      },
+      {
+        "id": "king12_孔岫",
+        "section": "KING12",
+        "name": "孔岫",
+        "monarchGeneralId": 17,
+        "flagNum": 8,
+        "cities": [
+          "谯"
+        ],
+        "initialGeneralIds": [
+          17
+        ],
+        "initialAssignments": [
+          {
+            "generalId": 17,
+            "city": "谯"
+          }
+        ]
+      },
+      {
+        "id": "king13_刘繇",
+        "section": "KING13",
+        "name": "刘繇",
+        "monarchGeneralId": 330,
+        "flagNum": 10,
+        "cities": [
+          "寿春"
+        ],
+        "initialGeneralIds": [
+          330,
+          185
+        ],
+        "initialAssignments": [
+          {
+            "generalId": 330,
+            "city": "寿春"
+          },
+          {
+            "generalId": 185,
+            "city": "寿春"
+          }
+        ]
+      },
+      {
+        "id": "king14_严白虎",
+        "section": "KING14",
+        "name": "严白虎",
+        "monarchGeneralId": 390,
+        "flagNum": 25,
+        "cities": [
+          "吴"
+        ],
+        "initialGeneralIds": [
+          390,
+          394
+        ],
+        "initialAssignments": [
+          {
+            "generalId": 390,
+            "city": "吴"
+          },
+          {
+            "generalId": 394,
+            "city": "吴"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "name": "讨伐董卓",
+    "year": 190,
+    "description": "董卓乱政火烧洛阳，十八路诸侯会盟讨贼，曹操刘备孙坚崭露头角。",
+    "monarchs": [
+      {
+        "id": "king01_曹操",
+        "section": "KING01",
+        "name": "曹操",
+        "monarchGeneralId": 220,
+        "flagNum": 5,
+        "cities": [
+          "陈留"
+        ],
+        "initialGeneralIds": [
+          220,
+          80,
+          126,
+          127,
+          207,
+          213,
+          215,
+          333
+        ],
+        "initialAssignments": [
+          {
+            "generalId": 220,
+            "city": "陈留"
+          },
+          {
+            "generalId": 80,
+            "city": "陈留"
+          },
+          {
+            "generalId": 126,
+            "city": "陈留"
+          },
+          {
+            "generalId": 127,
+            "city": "陈留"
+          },
+          {
+            "generalId": 207,
+            "city": "陈留"
+          },
+          {
+            "generalId": 213,
+            "city": "陈留"
+          },
+          {
+            "generalId": 215,
+            "city": "陈留"
+          },
+          {
+            "generalId": 333,
+            "city": "陈留"
+          }
+        ]
+      },
+      {
+        "id": "king02_刘备",
+        "section": "KING02",
+        "name": "刘备",
+        "monarchGeneralId": 321,
+        "flagNum": 1,
+        "cities": [
+          "平原"
+        ],
+        "initialGeneralIds": [
+          321,
+          188,
+          375,
+          385
+        ],
+        "initialAssignments": [
+          {
+            "generalId": 321,
+            "city": "平原"
+          },
+          {
+            "generalId": 188,
+            "city": "平原"
+          },
+          {
+            "generalId": 375,
+            "city": "平原"
+          },
+          {
+            "generalId": 385,
+            "city": "平原"
+          }
+        ]
+      },
+      {
+        "id": "king03_孙坚",
+        "section": "KING03",
+        "name": "孙坚",
+        "monarchGeneralId": 135,
+        "flagNum": 17,
+        "cities": [
+          "长沙"
+        ],
+        "initialGeneralIds": [
+          135,
+          58,
+          139,
+          141,
+          150,
+          260,
+          273,
+          371,
+          397
+        ],
+        "initialAssignments": [
+          {
+            "generalId": 135,
+            "city": "长沙"
+          },
+          {
+            "generalId": 58,
+            "city": "长沙"
+          },
+          {
+            "generalId": 139,
+            "city": "长沙"
+          },
+          {
+            "generalId": 141,
+            "city": "长沙"
+          },
+          {
+            "generalId": 150,
+            "city": "长沙"
+          },
+          {
+            "generalId": 260,
+            "city": "长沙"
+          },
+          {
+            "generalId": 273,
+            "city": "长沙"
+          },
+          {
+            "generalId": 371,
+            "city": "长沙"
+          },
+          {
+            "generalId": 397,
+            "city": "长沙"
+          }
+        ]
+      },
+      {
+        "id": "king04_董卓",
+        "section": "KING04",
+        "name": "董卓",
+        "monarchGeneralId": 284,
+        "flagNum": 4,
+        "cities": [
+          "洛阳",
+          "弘农",
+          "长安"
+        ],
+        "initialGeneralIds": [
+          284,
+          28,
+          62,
+          72,
+          83,
+          84,
+          85,
+          114,
+          147,
+          199,
+          200,
+          203,
+          228,
+          231,
+          264,
+          265,
+          279,
+          286,
+          287,
+          295,
+          332,
+          344,
+          357,
+          366
+        ],
+        "initialAssignments": [
+          {
+            "generalId": 284,
+            "city": "洛阳"
+          },
+          {
+            "generalId": 28,
+            "city": "洛阳"
+          },
+          {
+            "generalId": 62,
+            "city": "长安"
+          },
+          {
+            "generalId": 72,
+            "city": "洛阳"
+          },
+          {
+            "generalId": 83,
+            "city": "洛阳"
+          },
+          {
+            "generalId": 84,
+            "city": "长安"
+          },
+          {
+            "generalId": 85,
+            "city": "洛阳"
+          },
+          {
+            "generalId": 114,
+            "city": "弘农"
+          },
+          {
+            "generalId": 147,
+            "city": "弘农"
+          },
+          {
+            "generalId": 199,
+            "city": "洛阳"
+          },
+          {
+            "generalId": 200,
+            "city": "洛阳"
+          },
+          {
+            "generalId": 203,
+            "city": "洛阳"
+          },
+          {
+            "generalId": 228,
+            "city": "长安"
+          },
+          {
+            "generalId": 231,
+            "city": "洛阳"
+          },
+          {
+            "generalId": 264,
+            "city": "弘农"
+          },
+          {
+            "generalId": 265,
+            "city": "长安"
+          },
+          {
+            "generalId": 279,
+            "city": "洛阳"
+          },
+          {
+            "generalId": 286,
+            "city": "长安"
+          },
+          {
+            "generalId": 287,
+            "city": "长安"
+          },
+          {
+            "generalId": 295,
+            "city": "长安"
+          },
+          {
+            "generalId": 332,
+            "city": "洛阳"
+          },
+          {
+            "generalId": 344,
+            "city": "洛阳"
+          },
+          {
+            "generalId": 357,
+            "city": "洛阳"
+          },
+          {
+            "generalId": 366,
+            "city": "长安"
+          }
+        ]
+      },
+      {
+        "id": "king05_袁绍",
+        "section": "KING05",
+        "name": "袁绍",
+        "monarchGeneralId": 158,
+        "flagNum": 11,
+        "cities": [
+          "代县",
+          "南皮"
+        ],
+        "initialGeneralIds": [
+          158,
+          22,
+          49,
+          156,
+          160,
+          161,
+          176,
+          177,
+          187,
+          230,
+          234,
+          239,
+          242,
+          331,
+          376
+        ],
+        "initialAssignments": [
+          {
+            "generalId": 158,
+            "city": "南皮"
+          },
+          {
+            "generalId": 22,
+            "city": "南皮"
+          },
+          {
+            "generalId": 49,
+            "city": "南皮"
+          },
+          {
+            "generalId": 156,
+            "city": "南皮"
+          },
+          {
+            "generalId": 160,
+            "city": "南皮"
+          },
+          {
+            "generalId": 161,
+            "city": "南皮"
+          },
+          {
+            "generalId": 176,
+            "city": "南皮"
+          },
+          {
+            "generalId": 177,
+            "city": "南皮"
+          },
+          {
+            "generalId": 187,
+            "city": "代县"
+          },
+          {
+            "generalId": 230,
+            "city": "代县"
+          },
+          {
+            "generalId": 234,
+            "city": "代县"
+          },
+          {
+            "generalId": 239,
+            "city": "代县"
+          },
+          {
+            "generalId": 242,
+            "city": "南皮"
+          },
+          {
+            "generalId": 331,
+            "city": "南皮"
+          },
+          {
+            "generalId": 376,
+            "city": "南皮"
+          }
+        ]
+      },
+      {
+        "id": "king06_袁术",
+        "section": "KING06",
+        "name": "袁术",
+        "monarchGeneralId": 159,
+        "flagNum": 12,
+        "cities": [
+          "宛"
+        ],
+        "initialGeneralIds": [
+          159,
+          115,
+          157,
+          196,
+          300
+        ],
+        "initialAssignments": [
+          {
+            "generalId": 159,
+            "city": "宛"
+          },
+          {
+            "generalId": 115,
+            "city": "宛"
+          },
+          {
+            "generalId": 157,
+            "city": "宛"
+          },
+          {
+            "generalId": 196,
+            "city": "宛"
+          },
+          {
+            "generalId": 300,
+            "city": "宛"
+          }
+        ]
+      },
+      {
+        "id": "king07_公孙瓒",
+        "section": "KING07",
+        "name": "公孙瓒",
+        "monarchGeneralId": 14,
+        "flagNum": 6,
+        "cities": [
+          "北平"
+        ],
+        "initialGeneralIds": [
+          14,
+          13,
+          393
+        ],
+        "initialAssignments": [
+          {
+            "generalId": 14,
+            "city": "北平"
+          },
+          {
+            "generalId": 13,
+            "city": "北平"
+          },
+          {
+            "generalId": 393,
+            "city": "北平"
+          }
+        ]
+      },
+      {
+        "id": "king08_韩馥",
+        "section": "KING08",
+        "name": "韩馥",
+        "monarchGeneralId": 374,
+        "flagNum": 13,
+        "cities": [
+          "邺"
+        ],
+        "initialGeneralIds": [
+          374,
+          93,
+          107,
+          334
+        ],
+        "initialAssignments": [
+          {
+            "generalId": 374,
+            "city": "邺"
+          },
+          {
+            "generalId": 93,
+            "city": "邺"
+          },
+          {
+            "generalId": 107,
+            "city": "邺"
+          },
+          {
+            "generalId": 334,
+            "city": "邺"
+          }
+        ]
+      },
+      {
+        "id": "king09_孔融",
+        "section": "KING09",
+        "name": "孔融",
+        "monarchGeneralId": 18,
+        "flagNum": 7,
+        "cities": [
+          "北海"
+        ],
+        "initialGeneralIds": [
+          18,
+          105,
+          304
+        ],
+        "initialAssignments": [
+          {
+            "generalId": 18,
+            "city": "北海"
+          },
+          {
+            "generalId": 105,
+            "city": "北海"
+          },
+          {
+            "generalId": 304,
+            "city": "北海"
+          }
+        ]
+      },
+      {
+        "id": "king10_乔瑁",
+        "section": "KING10",
+        "name": "乔瑁",
+        "monarchGeneralId": 256,
+        "flagNum": 15,
+        "cities": [
+          "濮阳"
+        ],
+        "initialGeneralIds": [
+          256,
+          255
+        ],
+        "initialAssignments": [
+          {
+            "generalId": 256,
+            "city": "濮阳"
+          },
+          {
+            "generalId": 255,
+            "city": "濮阳"
+          }
+        ]
+      },
+      {
+        "id": "king11_马腾",
+        "section": "KING11",
+        "name": "马腾",
+        "monarchGeneralId": 171,
+        "flagNum": 14,
+        "cities": [
+          "西凉"
+        ],
+        "initialGeneralIds": [
+          171,
+          168,
+          223,
+          262
+        ],
+        "initialAssignments": [
+          {
+            "generalId": 171,
+            "city": "西凉"
+          },
+          {
+            "generalId": 168,
+            "city": "西凉"
+          },
+          {
+            "generalId": 223,
+            "city": "西凉"
+          },
+          {
+            "generalId": 262,
+            "city": "西凉"
+          }
+        ]
+      },
+      {
+        "id": "king12_陶谦",
+        "section": "KING12",
+        "name": "陶谦",
+        "monarchGeneralId": 249,
+        "flagNum": 19,
+        "cities": [
+          "下邳",
+          "徐州"
+        ],
+        "initialGeneralIds": [
+          249,
+          134,
+          205,
+          240,
+          362,
+          363
+        ],
+        "initialAssignments": [
+          {
+            "generalId": 249,
+            "city": "徐州"
+          },
+          {
+            "generalId": 134,
+            "city": "下邳"
+          },
+          {
+            "generalId": 205,
+            "city": "下邳"
+          },
+          {
+            "generalId": 240,
+            "city": "徐州"
+          },
+          {
+            "generalId": 362,
+            "city": "徐州"
+          },
+          {
+            "generalId": 363,
+            "city": "下邳"
+          }
+        ]
+      },
+      {
+        "id": "king13_孔岫",
+        "section": "KING13",
+        "name": "孔岫",
+        "monarchGeneralId": 17,
+        "flagNum": 8,
+        "cities": [
+          "谯"
+        ],
+        "initialGeneralIds": [
+          17
+        ],
+        "initialAssignments": [
+          {
+            "generalId": 17,
+            "city": "谯"
+          }
+        ]
+      },
+      {
+        "id": "king14_刘表",
+        "section": "KING14",
+        "name": "刘表",
+        "monarchGeneralId": 317,
+        "flagNum": 2,
+        "cities": [
+          "襄阳",
+          "江夏",
+          "江陵"
+        ],
+        "initialGeneralIds": [
+          317,
+          272,
+          313,
+          314,
+          345,
+          359,
+          370
+        ],
+        "initialAssignments": [
+          {
+            "generalId": 317,
+            "city": "襄阳"
+          },
+          {
+            "generalId": 272,
+            "city": "江夏"
+          },
+          {
+            "generalId": 313,
+            "city": "襄阳"
+          },
+          {
+            "generalId": 314,
+            "city": "襄阳"
+          },
+          {
+            "generalId": 345,
+            "city": "江陵"
+          },
+          {
+            "generalId": 359,
+            "city": "江陵"
+          },
+          {
+            "generalId": 370,
+            "city": "江夏"
+          }
+        ]
+      },
+      {
+        "id": "king15_刘繇",
+        "section": "KING15",
+        "name": "刘繇",
+        "monarchGeneralId": 330,
+        "flagNum": 10,
+        "cities": [
+          "寿春",
+          "建业"
+        ],
+        "initialGeneralIds": [
+          330,
+          185,
+          236,
+          243
+        ],
+        "initialAssignments": [
+          {
+            "generalId": 330,
+            "city": "寿春"
+          },
+          {
+            "generalId": 185,
+            "city": "寿春"
+          },
+          {
+            "generalId": 236,
+            "city": "建业"
+          },
+          {
+            "generalId": 243,
+            "city": "建业"
+          }
+        ]
+      },
+      {
+        "id": "king16_严白虎",
+        "section": "KING16",
+        "name": "严白虎",
+        "monarchGeneralId": 390,
+        "flagNum": 25,
+        "cities": [
+          "吴"
+        ],
+        "initialGeneralIds": [
+          390,
+          394
+        ],
+        "initialAssignments": [
+          {
+            "generalId": 390,
+            "city": "吴"
+          },
+          {
+            "generalId": 394,
+            "city": "吴"
+          }
+        ]
+      },
+      {
+        "id": "king17_王朗",
+        "section": "KING17",
+        "name": "王朗",
+        "monarchGeneralId": 31,
+        "flagNum": 24,
+        "cities": [
+          "会稽"
+        ],
+        "initialGeneralIds": [
+          31,
+          97,
+          292
+        ],
+        "initialAssignments": [
+          {
+            "generalId": 31,
+            "city": "会稽"
+          },
+          {
+            "generalId": 97,
+            "city": "会稽"
+          },
+          {
+            "generalId": 292,
+            "city": "会稽"
+          }
+        ]
+      },
+      {
+        "id": "king18_刘焉",
+        "section": "KING18",
+        "name": "刘焉",
+        "monarchGeneralId": 320,
+        "flagNum": 3,
+        "cities": [
+          "梓潼",
+          "成都",
+          "江州"
+        ],
+        "initialGeneralIds": [
+          320,
+          71,
+          173,
+          180,
+          282,
+          285,
+          297,
+          299,
+          326,
+          395
+        ],
+        "initialAssignments": [
+          {
+            "generalId": 320,
+            "city": "成都"
+          },
+          {
+            "generalId": 71,
+            "city": "江州"
+          },
+          {
+            "generalId": 173,
+            "city": "梓潼"
+          },
+          {
+            "generalId": 180,
+            "city": "成都"
+          },
+          {
+            "generalId": 282,
+            "city": "梓潼"
+          },
+          {
+            "generalId": 285,
+            "city": "成都"
+          },
+          {
+            "generalId": 297,
+            "city": "成都"
+          },
+          {
+            "generalId": 299,
+            "city": "成都"
+          },
+          {
+            "generalId": 326,
+            "city": "成都"
+          },
+          {
+            "generalId": 395,
+            "city": "江州"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": 3,
+    "name": "群雄割据",
+    "year": 194,
+    "description": "中原大乱群雄并起，曹操袁绍争霸北方，孙策孙权奠基江东。",
+    "monarchs": [
+      {
+        "id": "king01_曹操",
+        "section": "KING01",
+        "name": "曹操",
+        "monarchGeneralId": 220,
+        "flagNum": 5,
+        "cities": [
+          "濮阳",
+          "陈留",
+          "洛阳",
+          "弘农",
+          "长安",
+          "下邳",
+          "徐州",
+          "许昌",
+          "谯",
+          "汝南"
+        ],
+        "initialGeneralIds": [
+          220,
+          4,
+          18,
+          25,
+          26,
+          63,
+          73,
+          80,
+          112,
+          116,
+          125,
+          126,
+          127,
+          142,
+          144,
+          154,
+          155,
+          163,
+          177,
+          187,
+          198,
+          199,
+          207,
+          213,
+          215,
+          227,
+          229,
+          233,
+          240,
+          253,
+          259,
+          265,
+          277,
+          288,
+          290,
+          294,
+          295,
+          303,
+          306,
+          316,
+          328,
+          333,
+          339,
+          340,
+          366,
+          369
+        ],
+        "initialAssignments": [
+          {
+            "generalId": 220,
+            "city": "许昌"
+          },
+          {
+            "generalId": 4,
+            "city": "陈留"
+          },
+          {
+            "generalId": 18,
+            "city": "许昌"
+          },
+          {
+            "generalId": 25,
+            "city": "弘农"
+          },
+          {
+            "generalId": 26,
+            "city": "下邳"
+          },
+          {
+            "generalId": 63,
+            "city": "洛阳"
+          },
+          {
+            "generalId": 73,
+            "city": "洛阳"
+          },
+          {
+            "generalId": 80,
+            "city": "长安"
+          },
+          {
+            "generalId": 112,
+            "city": "徐州"
+          },
+          {
+            "generalId": 116,
+            "city": "洛阳"
+          },
+          {
+            "generalId": 125,
+            "city": "许昌"
+          },
+          {
+            "generalId": 126,
+            "city": "长安"
+          },
+          {
+            "generalId": 127,
+            "city": "徐州"
+          },
+          {
+            "generalId": 142,
+            "city": "徐州"
+          },
+          {
+            "generalId": 144,
+            "city": "汝南"
+          },
+          {
+            "generalId": 154,
+            "city": "汝南"
+          },
+          {
+            "generalId": 155,
+            "city": "许昌"
+          },
+          {
+            "generalId": 163,
+            "city": "洛阳"
+          },
+          {
+            "generalId": 177,
+            "city": "濮阳"
+          },
+          {
+            "generalId": 187,
+            "city": "濮阳"
+          },
+          {
+            "generalId": 198,
+            "city": "汝南"
+          },
+          {
+            "generalId": 199,
+            "city": "陈留"
+          },
+          {
+            "generalId": 207,
+            "city": "下邳"
+          },
+          {
+            "generalId": 213,
+            "city": "濮阳"
+          },
+          {
+            "generalId": 215,
+            "city": "许昌"
+          },
+          {
+            "generalId": 227,
+            "city": "濮阳"
+          },
+          {
+            "generalId": 229,
+            "city": "许昌"
+          },
+          {
+            "generalId": 233,
+            "city": "濮阳"
+          },
+          {
+            "generalId": 240,
+            "city": "下邳"
+          },
+          {
+            "generalId": 253,
+            "city": "陈留"
+          },
+          {
+            "generalId": 259,
+            "city": "徐州"
+          },
+          {
+            "generalId": 265,
+            "city": "长安"
+          },
+          {
+            "generalId": 277,
+            "city": "下邳"
+          },
+          {
+            "generalId": 288,
+            "city": "许昌"
+          },
+          {
+            "generalId": 290,
+            "city": "弘农"
+          },
+          {
+            "generalId": 294,
+            "city": "长安"
+          },
+          {
+            "generalId": 295,
+            "city": "洛阳"
+          },
+          {
+            "generalId": 303,
+            "city": "许昌"
+          },
+          {
+            "generalId": 306,
+            "city": "谯"
+          },
+          {
+            "generalId": 316,
+            "city": "濮阳"
+          },
+          {
+            "generalId": 328,
+            "city": "濮阳"
+          },
+          {
+            "generalId": 333,
+            "city": "长安"
+          },
+          {
+            "generalId": 339,
+            "city": "谯"
+          },
+          {
+            "generalId": 340,
+            "city": "谯"
+          },
+          {
+            "generalId": 366,
+            "city": "徐州"
+          },
+          {
+            "generalId": 369,
+            "city": "长安"
+          }
+        ]
+      },
+      {
+        "id": "king02_刘备",
+        "section": "KING02",
+        "name": "刘备",
+        "monarchGeneralId": 321,
+        "flagNum": 1,
+        "cities": [
+          "新野"
+        ],
+        "initialGeneralIds": [
+          321,
+          98,
+          118,
+          134,
+          188,
+          193,
+          310,
+          362,
+          363,
+          375,
+          384,
+          385
+        ],
+        "initialAssignments": [
+          {
+            "generalId": 321,
+            "city": "新野"
+          },
+          {
+            "generalId": 98,
+            "city": "新野"
+          },
+          {
+            "generalId": 118,
+            "city": "新野"
+          },
+          {
+            "generalId": 134,
+            "city": "新野"
+          },
+          {
+            "generalId": 188,
+            "city": "新野"
+          },
+          {
+            "generalId": 193,
+            "city": "新野"
+          },
+          {
+            "generalId": 310,
+            "city": "新野"
+          },
+          {
+            "generalId": 362,
+            "city": "新野"
+          },
+          {
+            "generalId": 363,
+            "city": "新野"
+          },
+          {
+            "generalId": 375,
+            "city": "新野"
+          },
+          {
+            "generalId": 384,
+            "city": "新野"
+          },
+          {
+            "generalId": 385,
+            "city": "新野"
+          }
+        ]
+      },
+      {
+        "id": "king03_孙权",
+        "section": "KING03",
+        "name": "孙权",
+        "monarchGeneralId": 143,
+        "flagNum": 17,
+        "cities": [
+          "建业",
+          "吴",
+          "会稽",
+          "庐江",
+          "予章",
+          "鄱阳"
+        ],
+        "initialGeneralIds": [
+          143,
+          16,
+          58,
+          76,
+          77,
+          82,
+          99,
+          100,
+          120,
+          136,
+          141,
+          167,
+          184,
+          189,
+          248,
+          255,
+          260,
+          273,
+          291,
+          292,
+          335,
+          337,
+          349,
+          356,
+          371,
+          382,
+          397,
+          398
+        ],
+        "initialAssignments": [
+          {
+            "generalId": 143,
+            "city": "建业"
+          },
+          {
+            "generalId": 16,
+            "city": "庐江"
+          },
+          {
+            "generalId": 58,
+            "city": "予章"
+          },
+          {
+            "generalId": 76,
+            "city": "予章"
+          },
+          {
+            "generalId": 77,
+            "city": "予章"
+          },
+          {
+            "generalId": 82,
+            "city": "建业"
+          },
+          {
+            "generalId": 99,
+            "city": "庐江"
+          },
+          {
+            "generalId": 100,
+            "city": "鄱阳"
+          },
+          {
+            "generalId": 120,
+            "city": "予章"
+          },
+          {
+            "generalId": 136,
+            "city": "建业"
+          },
+          {
+            "generalId": 141,
+            "city": "会稽"
+          },
+          {
+            "generalId": 167,
+            "city": "鄱阳"
+          },
+          {
+            "generalId": 184,
+            "city": "建业"
+          },
+          {
+            "generalId": 189,
+            "city": "吴"
+          },
+          {
+            "generalId": 248,
+            "city": "鄱阳"
+          },
+          {
+            "generalId": 255,
+            "city": "建业"
+          },
+          {
+            "generalId": 260,
+            "city": "建业"
+          },
+          {
+            "generalId": 273,
+            "city": "建业"
+          },
+          {
+            "generalId": 291,
+            "city": "会稽"
+          },
+          {
+            "generalId": 292,
+            "city": "建业"
+          },
+          {
+            "generalId": 335,
+            "city": "庐江"
+          },
+          {
+            "generalId": 337,
+            "city": "吴"
+          },
+          {
+            "generalId": 349,
+            "city": "庐江"
+          },
+          {
+            "generalId": 356,
+            "city": "鄱阳"
+          },
+          {
+            "generalId": 371,
+            "city": "予章"
+          },
+          {
+            "generalId": 382,
+            "city": "庐江"
+          },
+          {
+            "generalId": 397,
+            "city": "庐江"
+          },
+          {
+            "generalId": 398,
+            "city": "予章"
+          }
+        ]
+      },
+      {
+        "id": "king04_袁绍",
+        "section": "KING04",
+        "name": "袁绍",
+        "monarchGeneralId": 158,
+        "flagNum": 11,
+        "cities": [
+          "襄平",
+          "北平",
+          "代县",
+          "南皮",
+          "平原",
+          "邺",
+          "北海"
+        ],
+        "initialGeneralIds": [
+          158,
+          50,
+          74,
+          78,
+          92,
+          93,
+          108,
+          156,
+          160,
+          161,
+          176,
+          230,
+          234,
+          239,
+          242,
+          331
+        ],
+        "initialAssignments": [
+          {
+            "generalId": 158,
+            "city": "南皮"
+          },
+          {
+            "generalId": 50,
+            "city": "邺"
+          },
+          {
+            "generalId": 74,
+            "city": "北海"
+          },
+          {
+            "generalId": 78,
+            "city": "北海"
+          },
+          {
+            "generalId": 92,
+            "city": "南皮"
+          },
+          {
+            "generalId": 93,
+            "city": "南皮"
+          },
+          {
+            "generalId": 108,
+            "city": "平原"
+          },
+          {
+            "generalId": 156,
+            "city": "襄平"
+          },
+          {
+            "generalId": 160,
+            "city": "代县"
+          },
+          {
+            "generalId": 161,
+            "city": "北海"
+          },
+          {
+            "generalId": 176,
+            "city": "邺"
+          },
+          {
+            "generalId": 230,
+            "city": "邺"
+          },
+          {
+            "generalId": 234,
+            "city": "北海"
+          },
+          {
+            "generalId": 239,
+            "city": "平原"
+          },
+          {
+            "generalId": 242,
+            "city": "平原"
+          },
+          {
+            "generalId": 331,
+            "city": "北平"
+          }
+        ]
+      },
+      {
+        "id": "king05_马腾",
+        "section": "KING05",
+        "name": "马腾",
+        "monarchGeneralId": 171,
+        "flagNum": 14,
+        "cities": [
+          "天水",
+          "西凉"
+        ],
+        "initialGeneralIds": [
+          171,
+          164,
+          166,
+          168,
+          169,
+          172,
+          197,
+          223,
+          262,
+          276,
+          372,
+          381
+        ],
+        "initialAssignments": [
+          {
+            "generalId": 171,
+            "city": "西凉"
+          },
+          {
+            "generalId": 164,
+            "city": "天水"
+          },
+          {
+            "generalId": 166,
+            "city": "天水"
+          },
+          {
+            "generalId": 168,
+            "city": "西凉"
+          },
+          {
+            "generalId": 169,
+            "city": "西凉"
+          },
+          {
+            "generalId": 172,
+            "city": "西凉"
+          },
+          {
+            "generalId": 197,
+            "city": "西凉"
+          },
+          {
+            "generalId": 223,
+            "city": "西凉"
+          },
+          {
+            "generalId": 262,
+            "city": "西凉"
+          },
+          {
+            "generalId": 276,
+            "city": "西凉"
+          },
+          {
+            "generalId": 372,
+            "city": "天水"
+          },
+          {
+            "generalId": 381,
+            "city": "西凉"
+          }
+        ]
+      },
+      {
+        "id": "king06_刘表",
+        "section": "KING06",
+        "name": "刘表",
+        "monarchGeneralId": 317,
+        "flagNum": 2,
+        "cities": [
+          "襄阳",
+          "江夏",
+          "江陵",
+          "武陵",
+          "长沙"
+        ],
+        "initialGeneralIds": [
+          317,
+          20,
+          48,
+          244,
+          252,
+          271,
+          272,
+          313,
+          314,
+          323,
+          324,
+          342,
+          343,
+          345,
+          359,
+          367,
+          370,
+          396
+        ],
+        "initialAssignments": [
+          {
+            "generalId": 317,
+            "city": "襄阳"
+          },
+          {
+            "generalId": 20,
+            "city": "江夏"
+          },
+          {
+            "generalId": 48,
+            "city": "江夏"
+          },
+          {
+            "generalId": 244,
+            "city": "江陵"
+          },
+          {
+            "generalId": 252,
+            "city": "武陵"
+          },
+          {
+            "generalId": 271,
+            "city": "长沙"
+          },
+          {
+            "generalId": 272,
+            "city": "江夏"
+          },
+          {
+            "generalId": 313,
+            "city": "长沙"
+          },
+          {
+            "generalId": 314,
+            "city": "襄阳"
+          },
+          {
+            "generalId": 323,
+            "city": "襄阳"
+          },
+          {
+            "generalId": 324,
+            "city": "襄阳"
+          },
+          {
+            "generalId": 342,
+            "city": "江陵"
+          },
+          {
+            "generalId": 343,
+            "city": "江陵"
+          },
+          {
+            "generalId": 345,
+            "city": "江陵"
+          },
+          {
+            "generalId": 359,
+            "city": "江陵"
+          },
+          {
+            "generalId": 367,
+            "city": "长沙"
+          },
+          {
+            "generalId": 370,
+            "city": "武陵"
+          },
+          {
+            "generalId": 396,
+            "city": "武陵"
+          }
+        ]
+      },
+      {
+        "id": "king07_刘璋",
+        "section": "KING07",
+        "name": "刘璋",
+        "monarchGeneralId": 326,
+        "flagNum": 3,
+        "cities": [
+          "梓潼",
+          "成都",
+          "永安",
+          "江州"
+        ],
+        "initialGeneralIds": [
+          326,
+          70,
+          71,
+          106,
+          152,
+          173,
+          180,
+          182,
+          274,
+          282,
+          285,
+          297,
+          298,
+          299,
+          315,
+          355,
+          395
+        ],
+        "initialAssignments": [
+          {
+            "generalId": 326,
+            "city": "成都"
+          },
+          {
+            "generalId": 70,
+            "city": "永安"
+          },
+          {
+            "generalId": 71,
+            "city": "梓潼"
+          },
+          {
+            "generalId": 106,
+            "city": "永安"
+          },
+          {
+            "generalId": 152,
+            "city": "成都"
+          },
+          {
+            "generalId": 173,
+            "city": "梓潼"
+          },
+          {
+            "generalId": 180,
+            "city": "梓潼"
+          },
+          {
+            "generalId": 182,
+            "city": "成都"
+          },
+          {
+            "generalId": 274,
+            "city": "成都"
+          },
+          {
+            "generalId": 282,
+            "city": "梓潼"
+          },
+          {
+            "generalId": 285,
+            "city": "永安"
+          },
+          {
+            "generalId": 297,
+            "city": "成都"
+          },
+          {
+            "generalId": 298,
+            "city": "江州"
+          },
+          {
+            "generalId": 299,
+            "city": "成都"
+          },
+          {
+            "generalId": 315,
+            "city": "江州"
+          },
+          {
+            "generalId": 355,
+            "city": "成都"
+          },
+          {
+            "generalId": 395,
+            "city": "江州"
+          }
+        ]
+      },
+      {
+        "id": "king08_张鲁",
+        "section": "KING08",
+        "name": "张鲁",
+        "monarchGeneralId": 195,
+        "flagNum": 9,
+        "cities": [
+          "汉中"
+        ],
+        "initialGeneralIds": [
+          195,
+          194,
+          275,
+          358
+        ],
+        "initialAssignments": [
+          {
+            "generalId": 195,
+            "city": "汉中"
+          },
+          {
+            "generalId": 194,
+            "city": "汉中"
+          },
+          {
+            "generalId": 275,
+            "city": "汉中"
+          },
+          {
+            "generalId": 358,
+            "city": "汉中"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": 4,
+    "name": "赤壁之战",
+    "year": 208,
+    "description": "曹操挥师南下饮马长江，孙刘联军火烧赤壁，天下三分之势已成。",
+    "monarchs": [
+      {
+        "id": "king01_曹操",
+        "section": "KING01",
+        "name": "曹操",
+        "monarchGeneralId": 220,
+        "flagNum": 5,
+        "cities": [
+          "襄平",
+          "北平",
+          "代县",
+          "晋阳",
+          "南皮",
+          "平原",
+          "邺",
+          "北海",
+          "濮阳",
+          "陈留",
+          "洛阳",
+          "弘农",
+          "长安",
+          "许昌",
+          "宛",
+          "新野",
+          "襄阳",
+          "江陵"
+        ],
+        "initialGeneralIds": [
+          220,
+          4,
+          10,
+          11,
+          20,
+          25,
+          26,
+          31,
+          36,
+          45,
+          47,
+          50,
+          63,
+          73,
+          80,
+          92,
+          112,
+          123,
+          126,
+          127,
+          128,
+          129,
+          142,
+          144,
+          145,
+          153,
+          154,
+          155,
+          163,
+          179,
+          187,
+          198,
+          199,
+          207,
+          208,
+          209,
+          213,
+          214,
+          215,
+          218,
+          219,
+          229,
+          239,
+          241,
+          244,
+          252,
+          253,
+          259,
+          265,
+          277,
+          288,
+          290,
+          294,
+          295,
+          303,
+          306,
+          313,
+          314,
+          316,
+          324,
+          328,
+          333,
+          339,
+          341,
+          342,
+          343,
+          345,
+          366,
+          369,
+          370
+        ],
+        "initialAssignments": [
+          {
+            "generalId": 220,
+            "city": "襄阳"
+          },
+          {
+            "generalId": 4,
+            "city": "新野"
+          },
+          {
+            "generalId": 10,
+            "city": "襄平"
+          },
+          {
+            "generalId": 11,
+            "city": "襄平"
+          },
+          {
+            "generalId": 20,
+            "city": "襄阳"
+          },
+          {
+            "generalId": 25,
+            "city": "北海"
+          },
+          {
+            "generalId": 26,
+            "city": "宛"
+          },
+          {
+            "generalId": 31,
+            "city": "濮阳"
+          },
+          {
+            "generalId": 36,
+            "city": "平原"
+          },
+          {
+            "generalId": 45,
+            "city": "许昌"
+          },
+          {
+            "generalId": 47,
+            "city": "晋阳"
+          },
+          {
+            "generalId": 50,
+            "city": "邺"
+          },
+          {
+            "generalId": 63,
+            "city": "洛阳"
+          },
+          {
+            "generalId": 73,
+            "city": "襄阳"
+          },
+          {
+            "generalId": 80,
+            "city": "南皮"
+          },
+          {
+            "generalId": 92,
+            "city": "代县"
+          },
+          {
+            "generalId": 112,
+            "city": "弘农"
+          },
+          {
+            "generalId": 123,
+            "city": "长安"
+          },
+          {
+            "generalId": 126,
+            "city": "江陵"
+          },
+          {
+            "generalId": 127,
+            "city": "长安"
+          },
+          {
+            "generalId": 128,
+            "city": "长安"
+          },
+          {
+            "generalId": 129,
+            "city": "许昌"
+          },
+          {
+            "generalId": 142,
+            "city": "代县"
+          },
+          {
+            "generalId": 144,
+            "city": "洛阳"
+          },
+          {
+            "generalId": 145,
+            "city": "宛"
+          },
+          {
+            "generalId": 153,
+            "city": "洛阳"
+          },
+          {
+            "generalId": 154,
+            "city": "襄阳"
+          },
+          {
+            "generalId": 155,
+            "city": "新野"
+          },
+          {
+            "generalId": 163,
+            "city": "陈留"
+          },
+          {
+            "generalId": 179,
+            "city": "江陵"
+          },
+          {
+            "generalId": 187,
+            "city": "襄阳"
+          },
+          {
+            "generalId": 198,
+            "city": "新野"
+          },
+          {
+            "generalId": 199,
+            "city": "江陵"
+          },
+          {
+            "generalId": 207,
+            "city": "宛"
+          },
+          {
+            "generalId": 208,
+            "city": "许昌"
+          },
+          {
+            "generalId": 209,
+            "city": "北平"
+          },
+          {
+            "generalId": 213,
+            "city": "濮阳"
+          },
+          {
+            "generalId": 214,
+            "city": "弘农"
+          },
+          {
+            "generalId": 215,
+            "city": "南皮"
+          },
+          {
+            "generalId": 218,
+            "city": "许昌"
+          },
+          {
+            "generalId": 219,
+            "city": "许昌"
+          },
+          {
+            "generalId": 229,
+            "city": "襄阳"
+          },
+          {
+            "generalId": 239,
+            "city": "北海"
+          },
+          {
+            "generalId": 241,
+            "city": "江陵"
+          },
+          {
+            "generalId": 244,
+            "city": "弘农"
+          },
+          {
+            "generalId": 252,
+            "city": "代县"
+          },
+          {
+            "generalId": 253,
+            "city": "襄平"
+          },
+          {
+            "generalId": 259,
+            "city": "襄阳"
+          },
+          {
+            "generalId": 265,
+            "city": "邺"
+          },
+          {
+            "generalId": 277,
+            "city": "邺"
+          },
+          {
+            "generalId": 288,
+            "city": "许昌"
+          },
+          {
+            "generalId": 290,
+            "city": "北海"
+          },
+          {
+            "generalId": 294,
+            "city": "弘农"
+          },
+          {
+            "generalId": 295,
+            "city": "平原"
+          },
+          {
+            "generalId": 303,
+            "city": "宛"
+          },
+          {
+            "generalId": 306,
+            "city": "襄阳"
+          },
+          {
+            "generalId": 313,
+            "city": "襄阳"
+          },
+          {
+            "generalId": 314,
+            "city": "新野"
+          },
+          {
+            "generalId": 316,
+            "city": "濮阳"
+          },
+          {
+            "generalId": 324,
+            "city": "襄阳"
+          },
+          {
+            "generalId": 328,
+            "city": "北平"
+          },
+          {
+            "generalId": 333,
+            "city": "陈留"
+          },
+          {
+            "generalId": 339,
+            "city": "襄阳"
+          },
+          {
+            "generalId": 341,
+            "city": "许昌"
+          },
+          {
+            "generalId": 342,
+            "city": "江陵"
+          },
+          {
+            "generalId": 343,
+            "city": "江陵"
+          },
+          {
+            "generalId": 345,
+            "city": "江陵"
+          },
+          {
+            "generalId": 366,
+            "city": "长安"
+          },
+          {
+            "generalId": 369,
+            "city": "长安"
+          },
+          {
+            "generalId": 370,
+            "city": "新野"
+          }
+        ]
+      },
+      {
+        "id": "king02_刘备",
+        "section": "KING02",
+        "name": "刘备",
+        "monarchGeneralId": 321,
+        "flagNum": 1,
+        "cities": [
+          "江夏",
+          "长沙"
+        ],
+        "initialGeneralIds": [
+          321,
+          30,
+          98,
+          117,
+          118,
+          134,
+          186,
+          188,
+          193,
+          301,
+          310,
+          318,
+          323,
+          347,
+          359,
+          362,
+          363,
+          367,
+          375,
+          384,
+          385,
+          388
+        ],
+        "initialAssignments": [
+          {
+            "generalId": 321,
+            "city": "江夏"
+          },
+          {
+            "generalId": 30,
+            "city": "江夏"
+          },
+          {
+            "generalId": 98,
+            "city": "长沙"
+          },
+          {
+            "generalId": 117,
+            "city": "江夏"
+          },
+          {
+            "generalId": 118,
+            "city": "江夏"
+          },
+          {
+            "generalId": 134,
+            "city": "江夏"
+          },
+          {
+            "generalId": 186,
+            "city": "江夏"
+          },
+          {
+            "generalId": 188,
+            "city": "江夏"
+          },
+          {
+            "generalId": 193,
+            "city": "江夏"
+          },
+          {
+            "generalId": 301,
+            "city": "长沙"
+          },
+          {
+            "generalId": 310,
+            "city": "长沙"
+          },
+          {
+            "generalId": 318,
+            "city": "江夏"
+          },
+          {
+            "generalId": 323,
+            "city": "江夏"
+          },
+          {
+            "generalId": 347,
+            "city": "江夏"
+          },
+          {
+            "generalId": 359,
+            "city": "江夏"
+          },
+          {
+            "generalId": 362,
+            "city": "长沙"
+          },
+          {
+            "generalId": 363,
+            "city": "长沙"
+          },
+          {
+            "generalId": 367,
+            "city": "长沙"
+          },
+          {
+            "generalId": 375,
+            "city": "江夏"
+          },
+          {
+            "generalId": 384,
+            "city": "长沙"
+          },
+          {
+            "generalId": 385,
+            "city": "长沙"
+          },
+          {
+            "generalId": 388,
+            "city": "长沙"
+          }
+        ]
+      },
+      {
+        "id": "king03_孙权",
+        "section": "KING03",
+        "name": "孙权",
+        "monarchGeneralId": 143,
+        "flagNum": 17,
+        "cities": [
+          "建业",
+          "吴",
+          "会稽",
+          "庐江",
+          "予章",
+          "鄱阳"
+        ],
+        "initialGeneralIds": [
+          143,
+          16,
+          48,
+          58,
+          59,
+          61,
+          76,
+          77,
+          82,
+          89,
+          99,
+          100,
+          119,
+          132,
+          140,
+          141,
+          146,
+          167,
+          184,
+          189,
+          236,
+          247,
+          248,
+          254,
+          255,
+          258,
+          260,
+          273,
+          291,
+          292,
+          335,
+          337,
+          349,
+          356,
+          360,
+          364,
+          371,
+          382,
+          392,
+          396,
+          397,
+          398
+        ],
+        "initialAssignments": [
+          {
+            "generalId": 143,
+            "city": "予章"
+          },
+          {
+            "generalId": 16,
+            "city": "庐江"
+          },
+          {
+            "generalId": 48,
+            "city": "庐江"
+          },
+          {
+            "generalId": 58,
+            "city": "予章"
+          },
+          {
+            "generalId": 59,
+            "city": "会稽"
+          },
+          {
+            "generalId": 61,
+            "city": "予章"
+          },
+          {
+            "generalId": 76,
+            "city": "鄱阳"
+          },
+          {
+            "generalId": 77,
+            "city": "庐江"
+          },
+          {
+            "generalId": 82,
+            "city": "会稽"
+          },
+          {
+            "generalId": 89,
+            "city": "吴"
+          },
+          {
+            "generalId": 99,
+            "city": "庐江"
+          },
+          {
+            "generalId": 100,
+            "city": "庐江"
+          },
+          {
+            "generalId": 119,
+            "city": "予章"
+          },
+          {
+            "generalId": 132,
+            "city": "予章"
+          },
+          {
+            "generalId": 140,
+            "city": "予章"
+          },
+          {
+            "generalId": 141,
+            "city": "予章"
+          },
+          {
+            "generalId": 146,
+            "city": "庐江"
+          },
+          {
+            "generalId": 167,
+            "city": "鄱阳"
+          },
+          {
+            "generalId": 184,
+            "city": "予章"
+          },
+          {
+            "generalId": 189,
+            "city": "建业"
+          },
+          {
+            "generalId": 236,
+            "city": "予章"
+          },
+          {
+            "generalId": 247,
+            "city": "会稽"
+          },
+          {
+            "generalId": 248,
+            "city": "建业"
+          },
+          {
+            "generalId": 254,
+            "city": "吴"
+          },
+          {
+            "generalId": 255,
+            "city": "建业"
+          },
+          {
+            "generalId": 258,
+            "city": "建业"
+          },
+          {
+            "generalId": 260,
+            "city": "予章"
+          },
+          {
+            "generalId": 273,
+            "city": "庐江"
+          },
+          {
+            "generalId": 291,
+            "city": "吴"
+          },
+          {
+            "generalId": 292,
+            "city": "建业"
+          },
+          {
+            "generalId": 335,
+            "city": "鄱阳"
+          },
+          {
+            "generalId": 337,
+            "city": "吴"
+          },
+          {
+            "generalId": 349,
+            "city": "建业"
+          },
+          {
+            "generalId": 356,
+            "city": "庐江"
+          },
+          {
+            "generalId": 360,
+            "city": "会稽"
+          },
+          {
+            "generalId": 364,
+            "city": "吴"
+          },
+          {
+            "generalId": 371,
+            "city": "予章"
+          },
+          {
+            "generalId": 382,
+            "city": "予章"
+          },
+          {
+            "generalId": 392,
+            "city": "予章"
+          },
+          {
+            "generalId": 396,
+            "city": "建业"
+          },
+          {
+            "generalId": 397,
+            "city": "庐江"
+          },
+          {
+            "generalId": 398,
+            "city": "建业"
+          }
+        ]
+      },
+      {
+        "id": "king04_马腾",
+        "section": "KING04",
+        "name": "马腾",
+        "monarchGeneralId": 171,
+        "flagNum": 14,
+        "cities": [
+          "天水",
+          "西凉"
+        ],
+        "initialGeneralIds": [
+          171,
+          164,
+          166,
+          168,
+          169,
+          172,
+          197,
+          223,
+          262,
+          276,
+          372,
+          381
+        ],
+        "initialAssignments": [
+          {
+            "generalId": 171,
+            "city": "西凉"
+          },
+          {
+            "generalId": 164,
+            "city": "天水"
+          },
+          {
+            "generalId": 166,
+            "city": "天水"
+          },
+          {
+            "generalId": 168,
+            "city": "西凉"
+          },
+          {
+            "generalId": 169,
+            "city": "天水"
+          },
+          {
+            "generalId": 172,
+            "city": "天水"
+          },
+          {
+            "generalId": 197,
+            "city": "西凉"
+          },
+          {
+            "generalId": 223,
+            "city": "西凉"
+          },
+          {
+            "generalId": 262,
+            "city": "西凉"
+          },
+          {
+            "generalId": 276,
+            "city": "西凉"
+          },
+          {
+            "generalId": 372,
+            "city": "西凉"
+          },
+          {
+            "generalId": 381,
+            "city": "西凉"
+          }
+        ]
+      },
+      {
+        "id": "king05_孟获",
+        "section": "KING05",
+        "name": "孟获",
+        "monarchGeneralId": 104,
+        "flagNum": 21,
+        "cities": [
+          "云南"
+        ],
+        "initialGeneralIds": [
+          104,
+          6,
+          57,
+          111,
+          151,
+          178,
+          281,
+          289
+        ],
+        "initialAssignments": [
+          {
+            "generalId": 104,
+            "city": "云南"
+          },
+          {
+            "generalId": 6,
+            "city": "云南"
+          },
+          {
+            "generalId": 57,
+            "city": "云南"
+          },
+          {
+            "generalId": 111,
+            "city": "云南"
+          },
+          {
+            "generalId": 151,
+            "city": "云南"
+          },
+          {
+            "generalId": 178,
+            "city": "云南"
+          },
+          {
+            "generalId": 281,
+            "city": "云南"
+          },
+          {
+            "generalId": 289,
+            "city": "云南"
+          }
+        ]
+      },
+      {
+        "id": "king06_刘璋",
+        "section": "KING06",
+        "name": "刘璋",
+        "monarchGeneralId": 326,
+        "flagNum": 3,
+        "cities": [
+          "梓潼",
+          "成都",
+          "永安",
+          "江州"
+        ],
+        "initialGeneralIds": [
+          326,
+          34,
+          70,
+          71,
+          87,
+          106,
+          152,
+          173,
+          180,
+          182,
+          228,
+          274,
+          282,
+          285,
+          297,
+          299,
+          315,
+          322,
+          355,
+          395
+        ],
+        "initialAssignments": [
+          {
+            "generalId": 326,
+            "city": "成都"
+          },
+          {
+            "generalId": 34,
+            "city": "江州"
+          },
+          {
+            "generalId": 70,
+            "city": "江州"
+          },
+          {
+            "generalId": 71,
+            "city": "梓潼"
+          },
+          {
+            "generalId": 87,
+            "city": "梓潼"
+          },
+          {
+            "generalId": 106,
+            "city": "永安"
+          },
+          {
+            "generalId": 152,
+            "city": "成都"
+          },
+          {
+            "generalId": 173,
+            "city": "梓潼"
+          },
+          {
+            "generalId": 180,
+            "city": "江州"
+          },
+          {
+            "generalId": 182,
+            "city": "成都"
+          },
+          {
+            "generalId": 228,
+            "city": "梓潼"
+          },
+          {
+            "generalId": 274,
+            "city": "成都"
+          },
+          {
+            "generalId": 282,
+            "city": "梓潼"
+          },
+          {
+            "generalId": 285,
+            "city": "永安"
+          },
+          {
+            "generalId": 297,
+            "city": "成都"
+          },
+          {
+            "generalId": 299,
+            "city": "江州"
+          },
+          {
+            "generalId": 315,
+            "city": "江州"
+          },
+          {
+            "generalId": 322,
+            "city": "成都"
+          },
+          {
+            "generalId": 355,
+            "city": "成都"
+          },
+          {
+            "generalId": 395,
+            "city": "永安"
+          }
+        ]
+      },
+      {
+        "id": "king07_张鲁",
+        "section": "KING07",
+        "name": "张鲁",
+        "monarchGeneralId": 195,
+        "flagNum": 9,
+        "cities": [
+          "汉中"
+        ],
+        "initialGeneralIds": [
+          195,
+          194,
+          275,
+          358
+        ],
+        "initialAssignments": [
+          {
+            "generalId": 195,
+            "city": "汉中"
+          },
+          {
+            "generalId": 194,
+            "city": "汉中"
+          },
+          {
+            "generalId": 275,
+            "city": "汉中"
+          },
+          {
+            "generalId": 358,
+            "city": "汉中"
+          }
+        ]
+      },
+      {
+        "id": "king08_金旋",
+        "section": "KING08",
+        "name": "金旋",
+        "monarchGeneralId": 109,
+        "flagNum": 22,
+        "cities": [
+          "武陵"
+        ],
+        "initialGeneralIds": [
+          109
+        ],
+        "initialAssignments": [
+          {
+            "generalId": 109,
+            "city": "武陵"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": 5,
+    "name": "三国鼎立",
+    "year": 220,
+    "description": "魏蜀吴三足鼎立，曹丕称帝、刘备入川、孙权据吴，名将辈出决战中原。",
+    "monarchs": [
+      {
+        "id": "king01_曹操",
+        "section": "KING01",
+        "name": "曹操",
+        "monarchGeneralId": 220,
+        "flagNum": 5,
+        "cities": [
+          "北平",
+          "代县",
+          "晋阳",
+          "南皮",
+          "平原",
+          "邺",
+          "北海",
+          "濮阳",
+          "陈留",
+          "洛阳",
+          "弘农",
+          "长安",
+          "安定",
+          "天水",
+          "徐州",
+          "许昌",
+          "谯",
+          "汝南",
+          "宛",
+          "新野",
+          "襄阳",
+          "寿春"
+        ],
+        "initialGeneralIds": [
+          220,
+          4,
+          10,
+          20,
+          26,
+          31,
+          33,
+          39,
+          40,
+          42,
+          43,
+          45,
+          47,
+          50,
+          63,
+          69,
+          73,
+          92,
+          112,
+          113,
+          123,
+          126,
+          128,
+          130,
+          144,
+          145,
+          163,
+          183,
+          187,
+          192,
+          195,
+          198,
+          199,
+          207,
+          208,
+          209,
+          213,
+          214,
+          218,
+          219,
+          229,
+          232,
+          241,
+          244,
+          252,
+          253,
+          257,
+          259,
+          265,
+          276,
+          278,
+          288,
+          290,
+          294,
+          295,
+          296,
+          303,
+          306,
+          313,
+          316,
+          328,
+          341,
+          358,
+          366,
+          370,
+          381
+        ],
+        "initialAssignments": [
+          {
+            "generalId": 220,
+            "city": "邺"
+          },
+          {
+            "generalId": 4,
+            "city": "邺"
+          },
+          {
+            "generalId": 10,
+            "city": "北平"
+          },
+          {
+            "generalId": 20,
+            "city": "新野"
+          },
+          {
+            "generalId": 26,
+            "city": "谯"
+          },
+          {
+            "generalId": 31,
+            "city": "洛阳"
+          },
+          {
+            "generalId": 33,
+            "city": "天水"
+          },
+          {
+            "generalId": 39,
+            "city": "长安"
+          },
+          {
+            "generalId": 40,
+            "city": "邺"
+          },
+          {
+            "generalId": 42,
+            "city": "邺"
+          },
+          {
+            "generalId": 43,
+            "city": "邺"
+          },
+          {
+            "generalId": 45,
+            "city": "邺"
+          },
+          {
+            "generalId": 47,
+            "city": "晋阳"
+          },
+          {
+            "generalId": 50,
+            "city": "洛阳"
+          },
+          {
+            "generalId": 63,
+            "city": "天水"
+          },
+          {
+            "generalId": 69,
+            "city": "许昌"
+          },
+          {
+            "generalId": 73,
+            "city": "天水"
+          },
+          {
+            "generalId": 92,
+            "city": "代县"
+          },
+          {
+            "generalId": 112,
+            "city": "安定"
+          },
+          {
+            "generalId": 113,
+            "city": "天水"
+          },
+          {
+            "generalId": 123,
+            "city": "长安"
+          },
+          {
+            "generalId": 126,
+            "city": "新野"
+          },
+          {
+            "generalId": 128,
+            "city": "宛"
+          },
+          {
+            "generalId": 130,
+            "city": "寿春"
+          },
+          {
+            "generalId": 144,
+            "city": "徐州"
+          },
+          {
+            "generalId": 145,
+            "city": "徐州"
+          },
+          {
+            "generalId": 163,
+            "city": "平原"
+          },
+          {
+            "generalId": 183,
+            "city": "寿春"
+          },
+          {
+            "generalId": 187,
+            "city": "天水"
+          },
+          {
+            "generalId": 192,
+            "city": "许昌"
+          },
+          {
+            "generalId": 195,
+            "city": "谯"
+          },
+          {
+            "generalId": 198,
+            "city": "南皮"
+          },
+          {
+            "generalId": 199,
+            "city": "寿春"
+          },
+          {
+            "generalId": 207,
+            "city": "襄阳"
+          },
+          {
+            "generalId": 208,
+            "city": "许昌"
+          },
+          {
+            "generalId": 209,
+            "city": "长安"
+          },
+          {
+            "generalId": 213,
+            "city": "徐州"
+          },
+          {
+            "generalId": 214,
+            "city": "汝南"
+          },
+          {
+            "generalId": 218,
+            "city": "弘农"
+          },
+          {
+            "generalId": 219,
+            "city": "许昌"
+          },
+          {
+            "generalId": 229,
+            "city": "襄阳"
+          },
+          {
+            "generalId": 232,
+            "city": "长安"
+          },
+          {
+            "generalId": 241,
+            "city": "洛阳"
+          },
+          {
+            "generalId": 244,
+            "city": "宛"
+          },
+          {
+            "generalId": 252,
+            "city": "寿春"
+          },
+          {
+            "generalId": 253,
+            "city": "南皮"
+          },
+          {
+            "generalId": 257,
+            "city": "新野"
+          },
+          {
+            "generalId": 259,
+            "city": "新野"
+          },
+          {
+            "generalId": 265,
+            "city": "邺"
+          },
+          {
+            "generalId": 276,
+            "city": "陈留"
+          },
+          {
+            "generalId": 278,
+            "city": "北平"
+          },
+          {
+            "generalId": 288,
+            "city": "北海"
+          },
+          {
+            "generalId": 290,
+            "city": "邺"
+          },
+          {
+            "generalId": 294,
+            "city": "濮阳"
+          },
+          {
+            "generalId": 295,
+            "city": "许昌"
+          },
+          {
+            "generalId": 296,
+            "city": "北平"
+          },
+          {
+            "generalId": 303,
+            "city": "襄阳"
+          },
+          {
+            "generalId": 306,
+            "city": "北海"
+          },
+          {
+            "generalId": 313,
+            "city": "襄阳"
+          },
+          {
+            "generalId": 316,
+            "city": "汝南"
+          },
+          {
+            "generalId": 328,
+            "city": "陈留"
+          },
+          {
+            "generalId": 341,
+            "city": "寿春"
+          },
+          {
+            "generalId": 358,
+            "city": "平原"
+          },
+          {
+            "generalId": 366,
+            "city": "洛阳"
+          },
+          {
+            "generalId": 370,
+            "city": "襄阳"
+          },
+          {
+            "generalId": 381,
+            "city": "邺"
+          }
+        ]
+      },
+      {
+        "id": "king02_刘备",
+        "section": "KING02",
+        "name": "刘备",
+        "monarchGeneralId": 321,
+        "flagNum": 1,
+        "cities": [
+          "上庸",
+          "江陵",
+          "武陵",
+          "汉中",
+          "梓潼",
+          "成都",
+          "永安",
+          "江州"
+        ],
+        "initialGeneralIds": [
+          321,
+          29,
+          30,
+          51,
+          52,
+          55,
+          56,
+          67,
+          71,
+          75,
+          81,
+          87,
+          90,
+          96,
+          98,
+          102,
+          106,
+          117,
+          118,
+          134,
+          152,
+          165,
+          166,
+          169,
+          170,
+          174,
+          186,
+          188,
+          193,
+          201,
+          202,
+          228,
+          235,
+          242,
+          250,
+          251,
+          267,
+          270,
+          271,
+          274,
+          280,
+          283,
+          285,
+          298,
+          301,
+          310,
+          315,
+          318,
+          322,
+          326,
+          336,
+          338,
+          346,
+          347,
+          353,
+          359,
+          362,
+          363,
+          375,
+          377,
+          380,
+          383,
+          384,
+          385,
+          386,
+          388,
+          395
+        ],
+        "initialAssignments": [
+          {
+            "generalId": 321,
+            "city": "成都"
+          },
+          {
+            "generalId": 29,
+            "city": "上庸"
+          },
+          {
+            "generalId": 30,
+            "city": "武陵"
+          },
+          {
+            "generalId": 51,
+            "city": "上庸"
+          },
+          {
+            "generalId": 52,
+            "city": "江陵"
+          },
+          {
+            "generalId": 55,
+            "city": "成都"
+          },
+          {
+            "generalId": 56,
+            "city": "成都"
+          },
+          {
+            "generalId": 67,
+            "city": "永安"
+          },
+          {
+            "generalId": 71,
+            "city": "梓潼"
+          },
+          {
+            "generalId": 75,
+            "city": "汉中"
+          },
+          {
+            "generalId": 81,
+            "city": "江州"
+          },
+          {
+            "generalId": 87,
+            "city": "梓潼"
+          },
+          {
+            "generalId": 90,
+            "city": "武陵"
+          },
+          {
+            "generalId": 96,
+            "city": "永安"
+          },
+          {
+            "generalId": 98,
+            "city": "江陵"
+          },
+          {
+            "generalId": 102,
+            "city": "上庸"
+          },
+          {
+            "generalId": 106,
+            "city": "汉中"
+          },
+          {
+            "generalId": 117,
+            "city": "江陵"
+          },
+          {
+            "generalId": 118,
+            "city": "梓潼"
+          },
+          {
+            "generalId": 134,
+            "city": "汉中"
+          },
+          {
+            "generalId": 152,
+            "city": "上庸"
+          },
+          {
+            "generalId": 165,
+            "city": "江陵"
+          },
+          {
+            "generalId": 166,
+            "city": "永安"
+          },
+          {
+            "generalId": 169,
+            "city": "梓潼"
+          },
+          {
+            "generalId": 170,
+            "city": "永安"
+          },
+          {
+            "generalId": 174,
+            "city": "江州"
+          },
+          {
+            "generalId": 186,
+            "city": "梓潼"
+          },
+          {
+            "generalId": 188,
+            "city": "梓潼"
+          },
+          {
+            "generalId": 193,
+            "city": "梓潼"
+          },
+          {
+            "generalId": 201,
+            "city": "永安"
+          },
+          {
+            "generalId": 202,
+            "city": "汉中"
+          },
+          {
+            "generalId": 228,
+            "city": "梓潼"
+          },
+          {
+            "generalId": 235,
+            "city": "汉中"
+          },
+          {
+            "generalId": 242,
+            "city": "汉中"
+          },
+          {
+            "generalId": 250,
+            "city": "武陵"
+          },
+          {
+            "generalId": 251,
+            "city": "成都"
+          },
+          {
+            "generalId": 267,
+            "city": "成都"
+          },
+          {
+            "generalId": 270,
+            "city": "汉中"
+          },
+          {
+            "generalId": 271,
+            "city": "成都"
+          },
+          {
+            "generalId": 274,
+            "city": "成都"
+          },
+          {
+            "generalId": 280,
+            "city": "梓潼"
+          },
+          {
+            "generalId": 283,
+            "city": "汉中"
+          },
+          {
+            "generalId": 285,
+            "city": "成都"
+          },
+          {
+            "generalId": 298,
+            "city": "江州"
+          },
+          {
+            "generalId": 301,
+            "city": "江陵"
+          },
+          {
+            "generalId": 310,
+            "city": "成都"
+          },
+          {
+            "generalId": 315,
+            "city": "武陵"
+          },
+          {
+            "generalId": 318,
+            "city": "上庸"
+          },
+          {
+            "generalId": 322,
+            "city": "武陵"
+          },
+          {
+            "generalId": 326,
+            "city": "武陵"
+          },
+          {
+            "generalId": 336,
+            "city": "武陵"
+          },
+          {
+            "generalId": 338,
+            "city": "梓潼"
+          },
+          {
+            "generalId": 346,
+            "city": "成都"
+          },
+          {
+            "generalId": 347,
+            "city": "成都"
+          },
+          {
+            "generalId": 353,
+            "city": "梓潼"
+          },
+          {
+            "generalId": 359,
+            "city": "梓潼"
+          },
+          {
+            "generalId": 362,
+            "city": "成都"
+          },
+          {
+            "generalId": 363,
+            "city": "武陵"
+          },
+          {
+            "generalId": 375,
+            "city": "成都"
+          },
+          {
+            "generalId": 377,
+            "city": "汉中"
+          },
+          {
+            "generalId": 380,
+            "city": "汉中"
+          },
+          {
+            "generalId": 383,
+            "city": "成都"
+          },
+          {
+            "generalId": 384,
+            "city": "江陵"
+          },
+          {
+            "generalId": 385,
+            "city": "江陵"
+          },
+          {
+            "generalId": 386,
+            "city": "江陵"
+          },
+          {
+            "generalId": 388,
+            "city": "江陵"
+          },
+          {
+            "generalId": 395,
+            "city": "永安"
+          }
+        ]
+      },
+      {
+        "id": "king03_孙权",
+        "section": "KING03",
+        "name": "孙权",
+        "monarchGeneralId": 143,
+        "flagNum": 17,
+        "cities": [
+          "江夏",
+          "长沙",
+          "桂阳",
+          "建业",
+          "吴",
+          "庐江",
+          "予章",
+          "庐陵",
+          "鄱阳"
+        ],
+        "initialGeneralIds": [
+          143,
+          1,
+          48,
+          53,
+          58,
+          59,
+          61,
+          76,
+          77,
+          82,
+          89,
+          99,
+          101,
+          119,
+          132,
+          133,
+          140,
+          141,
+          146,
+          167,
+          184,
+          246,
+          247,
+          248,
+          254,
+          258,
+          260,
+          292,
+          312,
+          327,
+          335,
+          337,
+          348,
+          349,
+          360,
+          364,
+          371,
+          382,
+          392,
+          396,
+          397,
+          398
+        ],
+        "initialAssignments": [
+          {
+            "generalId": 143,
+            "city": "建业"
+          },
+          {
+            "generalId": 1,
+            "city": "江夏"
+          },
+          {
+            "generalId": 48,
+            "city": "长沙"
+          },
+          {
+            "generalId": 53,
+            "city": "建业"
+          },
+          {
+            "generalId": 58,
+            "city": "江夏"
+          },
+          {
+            "generalId": 59,
+            "city": "江夏"
+          },
+          {
+            "generalId": 61,
+            "city": "建业"
+          },
+          {
+            "generalId": 76,
+            "city": "江夏"
+          },
+          {
+            "generalId": 77,
+            "city": "建业"
+          },
+          {
+            "generalId": 82,
+            "city": "江夏"
+          },
+          {
+            "generalId": 89,
+            "city": "庐江"
+          },
+          {
+            "generalId": 99,
+            "city": "江夏"
+          },
+          {
+            "generalId": 101,
+            "city": "鄱阳"
+          },
+          {
+            "generalId": 119,
+            "city": "建业"
+          },
+          {
+            "generalId": 132,
+            "city": "吴"
+          },
+          {
+            "generalId": 133,
+            "city": "庐江"
+          },
+          {
+            "generalId": 140,
+            "city": "庐江"
+          },
+          {
+            "generalId": 141,
+            "city": "长沙"
+          },
+          {
+            "generalId": 146,
+            "city": "建业"
+          },
+          {
+            "generalId": 167,
+            "city": "长沙"
+          },
+          {
+            "generalId": 184,
+            "city": "建业"
+          },
+          {
+            "generalId": 246,
+            "city": "长沙"
+          },
+          {
+            "generalId": 247,
+            "city": "江夏"
+          },
+          {
+            "generalId": 248,
+            "city": "长沙"
+          },
+          {
+            "generalId": 254,
+            "city": "吴"
+          },
+          {
+            "generalId": 258,
+            "city": "庐陵"
+          },
+          {
+            "generalId": 260,
+            "city": "予章"
+          },
+          {
+            "generalId": 292,
+            "city": "庐江"
+          },
+          {
+            "generalId": 312,
+            "city": "桂阳"
+          },
+          {
+            "generalId": 327,
+            "city": "庐陵"
+          },
+          {
+            "generalId": 335,
+            "city": "予章"
+          },
+          {
+            "generalId": 337,
+            "city": "予章"
+          },
+          {
+            "generalId": 348,
+            "city": "长沙"
+          },
+          {
+            "generalId": 349,
+            "city": "桂阳"
+          },
+          {
+            "generalId": 360,
+            "city": "建业"
+          },
+          {
+            "generalId": 364,
+            "city": "长沙"
+          },
+          {
+            "generalId": 371,
+            "city": "桂阳"
+          },
+          {
+            "generalId": 382,
+            "city": "长沙"
+          },
+          {
+            "generalId": 392,
+            "city": "予章"
+          },
+          {
+            "generalId": 396,
+            "city": "江夏"
+          },
+          {
+            "generalId": 397,
+            "city": "予章"
+          },
+          {
+            "generalId": 398,
+            "city": "予章"
+          }
+        ]
+      },
+      {
+        "id": "king04_孟获",
+        "section": "KING04",
+        "name": "孟获",
+        "monarchGeneralId": 104,
+        "flagNum": 21,
+        "cities": [
+          "云南"
+        ],
+        "initialGeneralIds": [
+          104,
+          5,
+          6,
+          23,
+          57,
+          64,
+          103,
+          110,
+          111,
+          151,
+          178,
+          281,
+          289
+        ],
+        "initialAssignments": [
+          {
+            "generalId": 104,
+            "city": "云南"
+          },
+          {
+            "generalId": 5,
+            "city": "云南"
+          },
+          {
+            "generalId": 6,
+            "city": "云南"
+          },
+          {
+            "generalId": 23,
+            "city": "云南"
+          },
+          {
+            "generalId": 57,
+            "city": "云南"
+          },
+          {
+            "generalId": 64,
+            "city": "云南"
+          },
+          {
+            "generalId": 103,
+            "city": "云南"
+          },
+          {
+            "generalId": 110,
+            "city": "云南"
+          },
+          {
+            "generalId": 111,
+            "city": "云南"
+          },
+          {
+            "generalId": 151,
+            "city": "云南"
+          },
+          {
+            "generalId": 178,
+            "city": "云南"
+          },
+          {
+            "generalId": 281,
+            "city": "云南"
+          },
+          {
+            "generalId": 289,
+            "city": "云南"
+          }
+        ]
+      },
+      {
+        "id": "king05_彻里吉",
+        "section": "KING05",
+        "name": "彻里吉",
+        "monarchGeneralId": 302,
+        "flagNum": 18,
+        "cities": [
+          "西凉"
+        ],
+        "initialGeneralIds": [
+          302,
+          162,
+          268,
+          269
+        ],
+        "initialAssignments": [
+          {
+            "generalId": 302,
+            "city": "西凉"
+          },
+          {
+            "generalId": 162,
+            "city": "西凉"
+          },
+          {
+            "generalId": 268,
+            "city": "西凉"
+          },
+          {
+            "generalId": 269,
+            "city": "西凉"
+          }
+        ]
+      }
+    ]
+  }
+]

@@ -2,11 +2,11 @@ use std::collections::HashMap;
 use serde::Deserialize;
 
 use crate::models::{
-    FormationInfo, General, ItemCategory, ItemInfo, SkillCategory, SkillInfo, SkillMaster,
-    SkillTreeNode, TroopCounterInfo,
+    FormationInfo, General, ItemCategory, ItemInfo, ScenarioInfo, SkillCategory, SkillInfo,
+    SkillMaster, SkillTreeNode, TroopCounterInfo,
 };
 use crate::pinyin::get_pinyin_index;
-use crate::potential::evaluate_potential;
+use crate::potential::{evaluate_cultivation, evaluate_potential};
 use crate::rating::evaluate_general_rating;
 use crate::skill_details::{enrich_skill, SkillRawMetrics};
 use crate::trad_to_simp::to_simplified;
@@ -19,6 +19,7 @@ const WEAPONS_JSON: &str = include_str!("../../data/Weapons.json");
 const HORSES_JSON: &str = include_str!("../../data/Horses.json");
 const BOOKS_JSON: &str = include_str!("../../data/Books.json");
 const JEWELRY_JSON: &str = include_str!("../../data/Jewelry.json");
+const SCENARIOS_JSON: &str = include_str!("../../data/Scenarios.json");
 
 #[derive(Deserialize)]
 #[serde(rename_all = "PascalCase")]
@@ -130,6 +131,7 @@ pub struct EncyclopediaRepo {
     pub items_by_id: HashMap<i32, usize>,
     pub formations: Vec<FormationInfo>,
     pub troops: Vec<TroopCounterInfo>,
+    pub scenarios: Vec<ScenarioInfo>,
 }
 
 impl EncyclopediaRepo {
@@ -189,6 +191,9 @@ impl EncyclopediaRepo {
             items.iter().enumerate().map(|(i, it)| (it.id, i)).collect();
 
         let (formations, troops) = Self::load_formations_and_troops();
+        let scenarios: Vec<ScenarioInfo> =
+            serde_json::from_str(SCENARIOS_JSON.trim_start_matches('\u{feff}'))
+                .expect("parse Scenarios.json");
 
         Self {
             generals,
@@ -200,6 +205,7 @@ impl EncyclopediaRepo {
             items_by_id,
             formations,
             troops,
+            scenarios,
         }
     }
 
@@ -277,7 +283,13 @@ impl EncyclopediaRepo {
                 proficiency_level: 0,
                 description: enriched.description,
                 damage_detail: enriched.damage_detail,
+                param_summary: enriched.param_summary,
                 effect_tags: enriched.effect_tags,
+                family_id: enriched.family_id,
+                family_name: enriched.family_name,
+                tier: enriched.tier,
+                max_tier: enriched.max_tier,
+                is_ultimate: enriched.is_ultimate,
                 master_count: 0,
             });
         }
@@ -306,7 +318,13 @@ impl EncyclopediaRepo {
                 proficiency_level: r.level,
                 description: enriched.description,
                 damage_detail: enriched.damage_detail,
+                param_summary: enriched.param_summary,
                 effect_tags: enriched.effect_tags,
+                family_id: enriched.family_id,
+                family_name: enriched.family_name,
+                tier: enriched.tier,
+                max_tier: enriched.max_tier,
+                is_ultimate: enriched.is_ultimate,
                 master_count: 0,
             });
         }
@@ -354,6 +372,8 @@ impl EncyclopediaRepo {
                         .map(|s| s.description.clone())
                         .unwrap_or_else(|| "武将战技".to_string()),
                     damage_detail: info.map(|s| s.damage_detail.clone()).unwrap_or_default(),
+                    is_ultimate: info.map(|s| s.is_ultimate).unwrap_or(false),
+                    family_name: info.and_then(|s| s.family_name.clone()),
                 });
             }
             for as_ in raw.advisor_skill_tree {
@@ -369,12 +389,21 @@ impl EncyclopediaRepo {
                         .map(|s| s.description.clone())
                         .unwrap_or_else(|| "战前军师技".to_string()),
                     damage_detail: info.map(|s| s.damage_detail.clone()).unwrap_or_default(),
+                    is_ultimate: info.map(|s| s.is_ultimate).unwrap_or(false),
+                    family_name: info.and_then(|s| s.family_name.clone()),
                 });
             }
             skill_tree.sort_by_key(|a| a.level);
 
             let (potential, capability_tags) = evaluate_potential(raw.str, raw.int, &skill_tree);
             let rating = evaluate_general_rating(
+                raw.str,
+                raw.int,
+                raw.base_hp,
+                raw.base_mp,
+                &skill_tree,
+            );
+            let cultivation = evaluate_cultivation(
                 raw.str,
                 raw.int,
                 raw.base_hp,
@@ -397,6 +426,7 @@ impl EncyclopediaRepo {
                 skill_tree,
                 potential,
                 rating,
+                cultivation,
                 capability_tags,
             });
         }

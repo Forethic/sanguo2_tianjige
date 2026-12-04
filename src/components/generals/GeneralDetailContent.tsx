@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ShieldPlus, Users, Sparkles, Sword, ScrollText } from "lucide-react";
+import { ShieldPlus, Users, Sparkles, Sword, ScrollText, ArrowLeftRight } from "lucide-react";
 import type { General, SkillCategory } from "../../types/encyclopedia";
 import { GeneralAvatar } from "../common/GeneralAvatar";
 import { PotentialPill, SealBadge } from "../common/SealBadge";
@@ -12,6 +12,7 @@ interface GeneralDetailContentProps {
   compactRadar?: boolean;
   onInspectSkill: (skillName: string, category: SkillCategory) => void;
   onAddToSquad?: (general: General) => void;
+  onOpenCompare?: (general: General) => void;
 }
 
 export function GeneralDetailContent({
@@ -20,6 +21,7 @@ export function GeneralDetailContent({
   compactRadar = false,
   onInspectSkill,
   onAddToSquad,
+  onOpenCompare,
 }: GeneralDetailContentProps) {
   const [skillTab, setSkillTab] = useState<"all" | "general" | "military">("all");
   const [compareGeneral, setCompareGeneral] = useState<General | null>(null);
@@ -63,6 +65,16 @@ export function GeneralDetailContent({
                 score={general.rating.overallScore}
                 color={general.rating.gradeColor}
               />
+              <span
+                className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-bold"
+                style={{
+                  color: general.cultivation.tierColor,
+                  backgroundColor: `${general.cultivation.tierColor}20`,
+                  border: `1px solid ${general.cultivation.tierColor}66`,
+                }}
+              >
+                {general.cultivation.tierLabel} · {general.cultivation.valueScore}
+              </span>
             </div>
 
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-secondary">
@@ -97,15 +109,51 @@ export function GeneralDetailContent({
           <StatBar label="初始技力" value={general.baseMp} max={80} color="#E2B95F" />
         </div>
 
-        {onAddToSquad && (
-          <button
-            type="button"
-            onClick={() => onAddToSquad(general)}
-            className="btn-cinnabar mt-4 flex w-full items-center justify-center gap-2 rounded-lg px-3.5 py-2.5 text-xs font-bold tracking-wide"
-          >
-            <ShieldPlus className="h-4 w-4" aria-hidden="true" />
-            将「{general.name}」征召入当前编队
-          </button>
+        {/* Cultivation Actionable Role Advice Card */}
+        <div
+          className="mt-3.5 rounded-lg p-3 text-xs leading-relaxed"
+          style={{
+            backgroundColor: `${general.cultivation.tierColor}12`,
+            border: `1px solid ${general.cultivation.tierColor}45`,
+          }}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span
+              className="font-serif-cn text-[13px] font-bold"
+              style={{ color: general.cultivation.tierColor }}
+            >
+              培养建议：{general.cultivation.tierLabel}（培养价值 {general.cultivation.valueScore} / 100）
+            </span>
+            <span className="font-mono text-[10.5px] text-ink-muted">
+              技能 {general.cultivation.skillValueScore}/40 · 成长 {general.cultivation.growthValueScore}/25 · 面板 {general.cultivation.statValueScore}/25 · 功能 {general.cultivation.utilityValueScore}/10
+            </span>
+          </div>
+          <p className="mt-1 text-ink-primary/95">{general.cultivation.roleAdvice}</p>
+        </div>
+
+        {(onAddToSquad || onOpenCompare) && (
+          <div className="mt-3.5 flex flex-wrap gap-2">
+            {onAddToSquad && (
+              <button
+                type="button"
+                onClick={() => onAddToSquad(general)}
+                className="btn-cinnabar flex flex-1 items-center justify-center gap-2 rounded-lg px-3.5 py-2.5 text-xs font-bold tracking-wide"
+              >
+                <ShieldPlus className="h-4 w-4" aria-hidden="true" />
+                将「{general.name}」加入当前编队
+              </button>
+            )}
+            {onOpenCompare && (
+              <button
+                type="button"
+                onClick={() => onOpenCompare(general)}
+                className="touch-target inline-flex items-center justify-center gap-1.5 rounded-lg border border-gold/55 bg-surface-active px-3.5 py-2.5 text-xs font-bold text-gold-bright transition-colors hover:border-[#FFD700]"
+              >
+                <ArrowLeftRight className="h-4 w-4" aria-hidden="true" />
+                双将培养 PK
+              </button>
+            )}
+          </div>
         )}
       </div>
 
@@ -230,12 +278,18 @@ export function GeneralDetailContent({
                   }`}
                 />
 
-                <div className="rounded-lg border border-border-subtle bg-surface-base/90 p-3 transition-colors hover:border-gold-dim">
+                <div
+                  className={`rounded-lg border p-3 transition-colors ${
+                    node.isUltimate
+                      ? "border-[#FFD700]/65 bg-gradient-to-r from-[#2D2214]/95 to-surface-base/95"
+                      : "border-border-subtle bg-surface-base/90 hover:border-gold-dim"
+                  }`}
+                >
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                       <span
                         className={`shrink-0 rounded px-1.5 py-0.5 font-mono text-[11px] font-bold ${
-                          isEndgame
+                          node.isUltimate || isEndgame
                             ? "bg-[#FFD700]/18 text-[#FFD700]"
                             : "bg-surface-elevated text-gold-bright"
                         }`}
@@ -259,6 +313,16 @@ export function GeneralDetailContent({
                       <span className="font-serif-cn text-[15px] font-bold text-ink-primary">
                         {node.skillName}
                       </span>
+                      {node.isUltimate && (
+                        <span className="rounded border border-[#FFD700]/70 bg-[#4A3516] px-1.5 py-[1px] text-[10px] font-bold text-[#FFD700]">
+                          终极
+                        </span>
+                      )}
+                      {node.familyName && (
+                        <span className="rounded border border-border-subtle bg-surface-card px-1.5 py-[1px] text-[9.5px] text-ink-muted">
+                          {node.familyName}
+                        </span>
+                      )}
                     </div>
 
                     <button

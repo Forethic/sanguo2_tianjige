@@ -157,6 +157,16 @@ export function GeneralMobileFeed({
                     {g.name}
                   </span>
                   <SealBadge tier={g.sealTier} size="xs" />
+                  <span
+                    className="rounded px-1.5 py-[1px] text-[10px] font-bold"
+                    style={{
+                      color: g.cultivation.tierColor,
+                      backgroundColor: `${g.cultivation.tierColor}20`,
+                      border: `1px solid ${g.cultivation.tierColor}55`,
+                    }}
+                  >
+                    {g.cultivation.tierLabel} {g.cultivation.valueScore}
+                  </span>
                   <PotentialPill
                     tier={g.rating.grade}
                     score={g.rating.overallScore}

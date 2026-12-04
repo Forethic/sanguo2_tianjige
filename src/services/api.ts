@@ -1,7 +1,10 @@
 import type {
+  CampaignSave,
+  CampaignStateSnapshot,
   EncyclopediaSnapshot,
   General,
   GeneralFilterQuery,
+  ImportBackupResult,
   SkillCategory,
   SkillMaster,
   Squad,
@@ -123,5 +126,55 @@ export const tianjigeApi = {
       return invoke<SquadAnalysis[]>("reset_default_squads");
     }
     return (await getFallback()).resetDefaultSquads();
+  },
+
+  async createCampaign(
+    scenarioId: number,
+    monarchId: string,
+    customName?: string
+  ): Promise<CampaignStateSnapshot> {
+    if (isTauriRuntime()) {
+      return invoke<CampaignStateSnapshot>("create_campaign", {
+        scenarioId,
+        monarchId,
+        customName: customName ?? null,
+      });
+    }
+    return (await getFallback()).createCampaign(scenarioId, monarchId, customName);
+  },
+
+  async saveCampaign(campaign: CampaignSave): Promise<CampaignStateSnapshot> {
+    if (isTauriRuntime()) {
+      return invoke<CampaignStateSnapshot>("save_campaign", { campaign });
+    }
+    return (await getFallback()).saveCampaign(campaign);
+  },
+
+  async setActiveCampaign(campaignId: string): Promise<CampaignStateSnapshot> {
+    if (isTauriRuntime()) {
+      return invoke<CampaignStateSnapshot>("set_active_campaign", { campaignId });
+    }
+    return (await getFallback()).setActiveCampaign(campaignId);
+  },
+
+  async deleteCampaign(campaignId: string): Promise<CampaignStateSnapshot> {
+    if (isTauriRuntime()) {
+      return invoke<CampaignStateSnapshot>("delete_campaign", { campaignId });
+    }
+    return (await getFallback()).deleteCampaign(campaignId);
+  },
+
+  async exportBackupJson(): Promise<string> {
+    if (isTauriRuntime()) {
+      return invoke<string>("export_backup_json");
+    }
+    return (await getFallback()).exportBackupJson();
+  },
+
+  async importBackupJson(json: string, replace: boolean): Promise<ImportBackupResult> {
+    if (isTauriRuntime()) {
+      return invoke<ImportBackupResult>("import_backup_json", { json, replace });
+    }
+    return (await getFallback()).importBackupJson(json, replace);
   },
 };

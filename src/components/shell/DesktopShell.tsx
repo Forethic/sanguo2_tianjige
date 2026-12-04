@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import {
+  Crown,
   Users,
   BookOpen,
   Compass,
@@ -23,6 +24,7 @@ interface DesktopShellProps {
   activeTab: NavTab;
   onTabChange: (tab: NavTab) => void;
   stats: {
+    campaigns: number;
     generals: number;
     skills: number;
     items: number;
@@ -48,11 +50,12 @@ const NAV_ITEMS: Array<{
   sub: string;
   icon: typeof Users;
 }> = [
-  { id: "generals", label: "武将图鉴", sub: "四百名将 · 多维过滤", icon: Users },
-  { id: "skills", label: "技谋典籍", sub: "武将技 · 军师技反查", icon: BookOpen },
+  { id: "campaigns", label: "君主征程", sub: "多档切换 · 势力编队", icon: Crown },
+  { id: "generals", label: "武将图鉴", sub: "培养价值 · 终极技快筛", icon: Users },
+  { id: "skills", label: "技谋典籍", sub: "进化链路 · 参数反查", icon: BookOpen },
   { id: "tactics", label: "兵阵罗盘", sub: "十三兵种 · 九大阵法", icon: Compass },
   { id: "items", label: "神兵宝物", sub: "武器 · 宝马 · 兵书", icon: Sword },
-  { id: "squads", label: "灵活编队", sub: "五将运筹 · 协同推演", icon: Shield },
+  { id: "squads", label: "模板编队", sub: "全图鉴推演 · 一键导入", icon: Shield },
 ];
 
 export function DesktopShell({
@@ -140,15 +143,17 @@ export function DesktopShell({
             const Icon = item.icon;
             const active = activeTab === item.id;
             const count =
-              item.id === "generals"
-                ? stats.generals
-                : item.id === "skills"
-                  ? stats.skills
-                  : item.id === "items"
-                    ? stats.items
-                    : item.id === "squads"
-                      ? stats.squads
-                      : null;
+              item.id === "campaigns"
+                ? stats.campaigns
+                : item.id === "generals"
+                  ? stats.generals
+                  : item.id === "skills"
+                    ? stats.skills
+                    : item.id === "items"
+                      ? stats.items
+                      : item.id === "squads"
+                        ? stats.squads
+                        : null;
 
             return (
               <button

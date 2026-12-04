@@ -18,6 +18,27 @@ pub struct SkillTreeNode {
     pub mp_cost: u8,
     pub description: String,
     pub damage_detail: String,
+    pub is_ultimate: bool,
+    pub family_name: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CultivationProfile {
+    pub value_score: i32,
+    /// "S" | "A" | "B_ADV" | "B" | "C"
+    pub tier: String,
+    /// "必练核心" | "主力培养" | "军师专精" | "前期过渡" | "后方看家"
+    pub tier_label: String,
+    pub tier_color: String,
+    pub role_advice: String,
+    pub has_ultimate_general_skill: bool,
+    pub has_ultimate_advisor_skill: bool,
+    pub ultimate_skills: Vec<String>,
+    pub skill_value_score: i32,
+    pub growth_value_score: i32,
+    pub stat_value_score: i32,
+    pub utility_value_score: i32,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -75,6 +96,7 @@ pub struct General {
     pub skill_tree: Vec<SkillTreeNode>,
     pub potential: GeneralPotential,
     pub rating: GeneralRating,
+    pub cultivation: CultivationProfile,
     pub capability_tags: Vec<String>,
 }
 
@@ -105,7 +127,13 @@ pub struct SkillInfo {
     pub proficiency_level: i32,
     pub description: String,
     pub damage_detail: String,
+    pub param_summary: String,
     pub effect_tags: Vec<String>,
+    pub family_id: Option<String>,
+    pub family_name: Option<String>,
+    pub tier: u8,
+    pub max_tier: u8,
+    pub is_ultimate: bool,
     pub master_count: usize,
 }
 
@@ -176,6 +204,12 @@ pub struct GeneralFilterQuery {
     pub seal_tiers: Vec<String>,
     #[serde(default)]
     pub potential_tiers: Vec<String>,
+    #[serde(default)]
+    pub cultivation_tiers: Vec<String>,
+    #[serde(default)]
+    pub only_ultimate_general: bool,
+    #[serde(default)]
+    pub only_ultimate_advisor: bool,
     #[serde(default)]
     pub growth_stages: Vec<String>,
     #[serde(default)]
@@ -264,6 +298,81 @@ pub struct SquadAnalysis {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct ScenarioInitialAssignment {
+    pub general_id: i32,
+    pub city: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ScenarioMonarch {
+    pub id: String,
+    pub section: String,
+    pub name: String,
+    pub monarch_general_id: Option<i32>,
+    pub flag_num: i32,
+    pub cities: Vec<String>,
+    pub initial_general_ids: Vec<i32>,
+    #[serde(default)]
+    pub initial_assignments: Vec<ScenarioInitialAssignment>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ScenarioInfo {
+    pub id: u8,
+    pub name: String,
+    pub year: u16,
+    pub description: String,
+    pub monarchs: Vec<ScenarioMonarch>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CampaignSave {
+    pub id: String,
+    pub name: String,
+    pub scenario_id: u8,
+    pub scenario_name: String,
+    pub scenario_year: u16,
+    pub monarch_id: String,
+    pub monarch_name: String,
+    pub monarch_general_id: Option<i32>,
+    pub cities: Vec<String>,
+    pub owned_general_ids: Vec<i32>,
+    #[serde(default)]
+    pub general_notes: HashMap<String, String>,
+    #[serde(default)]
+    pub squads: Vec<Squad>,
+    pub updated_at: u64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CampaignAnalysis {
+    pub campaign: CampaignSave,
+    pub analyzed_squads: Vec<SquadAnalysis>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CampaignStateSnapshot {
+    pub active_campaign_id: Option<String>,
+    pub campaigns: Vec<CampaignAnalysis>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BackupPayload {
+    pub schema_version: u32,
+    pub exported_at: u64,
+    pub active_campaign_id: Option<String>,
+    pub campaigns: Vec<CampaignSave>,
+    pub template_squads: Vec<Squad>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct EncyclopediaSnapshot {
     pub platform: String,
     pub os: String,
@@ -272,5 +381,7 @@ pub struct EncyclopediaSnapshot {
     pub items: Vec<ItemInfo>,
     pub formations: Vec<FormationInfo>,
     pub troops: Vec<TroopCounterInfo>,
+    pub scenarios: Vec<ScenarioInfo>,
     pub squads: Vec<SquadAnalysis>,
+    pub campaign_state: CampaignStateSnapshot,
 }
