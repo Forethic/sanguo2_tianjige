@@ -6,6 +6,7 @@ import { useMobilePortalContainer } from "../common/PortalContext";
 
 interface BackupModalProps {
   open: boolean;
+  isMobile?: boolean;
   contained?: boolean;
   onClose: () => void;
   onExportJson: () => Promise<string>;
@@ -14,6 +15,7 @@ interface BackupModalProps {
 
 export function BackupModal({
   open,
+  isMobile = false,
   contained = false,
   onClose,
   onExportJson,
@@ -115,12 +117,16 @@ export function BackupModal({
       aria-modal="true"
       aria-label="存档导出与导入备份"
       onClick={onClose}
-      className={`${contained && portalTarget ? "absolute" : "fixed"} inset-0 z-[58] flex items-center justify-center bg-black/78 p-3 sm:p-5 backdrop-blur-sm animate-fade-in`}
+      className={`${contained && portalTarget ? "absolute" : "fixed"} inset-0 z-[58] flex ${
+        isMobile ? "items-end p-2" : "items-center justify-center p-5"
+      } bg-black/78 backdrop-blur-sm animate-fade-in`}
     >
       <div
         ref={boxRef}
         onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[88vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-gold/65 bg-[#1D1712] shadow-2xl animate-pop"
+        className={`flex w-full flex-col overflow-hidden rounded-2xl border border-gold/65 bg-[#1D1712] shadow-2xl animate-pop ${
+          isMobile ? "max-h-[90%]" : "max-h-[88vh] max-w-xl"
+        }`}
       >
         <div className="flex items-center justify-between border-b border-border-subtle bg-[#17120E] px-4 py-3">
           <div className="flex items-center gap-2">

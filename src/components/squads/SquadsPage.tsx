@@ -525,7 +525,9 @@ export function SquadsPage({
           onDuplicateSquad={() => void handleDuplicateSquad()}
           onAutoEquip={handleAutoEquip}
           onRequestDeleteSquad={setConfirmDeleteId}
-          onRequestResetDefaults={() => setConfirmResetOpen(true)}
+          onRequestResetDefaults={
+            onResetDefaults ? () => setConfirmResetOpen(true) : undefined
+          }
           onSetRecruitOpen={setMobileRecruitOpen}
           onSetRecruitTag={setRecruitTag}
           onFilterByGapTag={handleFilterByGapTag}

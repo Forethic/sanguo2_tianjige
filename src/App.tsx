@@ -543,6 +543,16 @@ export function App() {
     [jumpState]
   );
 
+  const activeCampaignEntry = useMemo(
+    () =>
+      campaignState.campaigns.find(
+        (c) => c.campaign.id === campaignState.activeCampaignId
+      ) ??
+      campaignState.campaigns[0] ??
+      null,
+    [campaignState]
+  );
+
   if (bootstrapError) {
     return (
       <div className="flex h-screen w-screen items-center justify-center wood-surface p-6 text-ink-primary">
@@ -569,16 +579,6 @@ export function App() {
   if (!data) {
     return <LoadingSkeleton />;
   }
-
-  const activeCampaignEntry = useMemo(
-    () =>
-      campaignState.campaigns.find(
-        (c) => c.campaign.id === campaignState.activeCampaignId
-      ) ??
-      campaignState.campaigns[0] ??
-      null,
-    [campaignState]
-  );
 
   const pageContent = (
     <Suspense fallback={<TabFallback />}>

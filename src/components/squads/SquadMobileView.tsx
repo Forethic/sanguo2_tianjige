@@ -1,5 +1,4 @@
 import { useId } from "react";
-import { createPortal } from "react-dom";
 import { Plus, Trash2, Copy, RotateCcw, UserPlus, Wand2 } from "lucide-react";
 import type {
   FormationInfo,
@@ -9,7 +8,6 @@ import type {
 } from "../../types/encyclopedia";
 import { BottomSheet } from "../common/BottomSheet";
 import { EmptyState } from "../common/EmptyState";
-import { useMobilePortalContainer } from "../common/PortalContext";
 import { ThemedSelect } from "../common/ThemedSelect";
 import { SynergyCard, SynergyRing } from "./SynergyCard";
 import {
@@ -41,7 +39,7 @@ interface SquadMobileViewProps {
   onDuplicateSquad: () => void;
   onAutoEquip: () => void;
   onRequestDeleteSquad: (id: string) => void;
-  onRequestResetDefaults: () => void;
+  onRequestResetDefaults?: () => void;
   onSetRecruitOpen: (open: boolean) => void;
   onSetRecruitTag: (tag: string) => void;
   onFilterByGapTag: (tag: string) => void;
@@ -102,37 +100,26 @@ export function SquadMobileView({
   onEquipChange,
 }: SquadMobileViewProps) {
   const equipIdPrefix = useId();
-  const portalContainer = useMobilePortalContainer();
 
   const equipSlot =
     equipGeneralId != null
       ? activeAnalysis?.members.find((m) => m.general.id === equipGeneralId) ?? null
       : null;
 
-  const fabElement = activeAnalysis && (
-    <div
-      className={`${
-        isSimulatedFrame ? "absolute" : "fixed"
-      } bottom-[76px] right-4 z-30`}
-    >
-      <button
-        type="button"
-        onClick={() => onSetRecruitOpen(true)}
-        className="btn-cinnabar flex items-center gap-1.5 rounded-full px-4 py-2.5 text-xs font-bold shadow-xl"
-      >
-        <UserPlus className="h-4 w-4" aria-hidden="true" />
-        征召武将 ({activeAnalysis.members.length}/5)
-      </button>
-    </div>
-  );
-
   const emptySlotCount = activeAnalysis
     ? Math.max(0, 5 - activeAnalysis.members.length)
     : 0;
 
   return (
-    <div className="flex flex-col pb-24">
-      <div className="sticky top-0 z-20 flex items-center gap-1.5 overflow-x-auto no-scrollbar border-b border-border-subtle bg-[#1B1612]/94 px-3 py-2.5 backdrop-blur-md">
+    <div className="flex flex-col pb-8">
+      <div
+        onWheel={(e) => {
+          if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+            e.currentTarget.scrollLeft += e.deltaY;
+          }
+        }}
+        className="thin-x-scroll flex items-center gap-1.5 overflow-x-auto border-b border-border-subtle bg-[#1B1612]/94 px-3 py-2"
+      >
         {squads.map((sq) => {
           const active = sq.squad.id === activeAnalysis?.squad.id;
           return (
@@ -157,15 +144,17 @@ export function SquadMobileView({
         >
           <Plus className="h-3.5 w-3.5" aria-hidden="true" /> 新建
         </button>
-        <button
-          type="button"
-          onClick={onRequestResetDefaults}
-          aria-label="恢复默认编队"
-          title="恢复默认编队"
-          className="inline-flex shrink-0 items-center gap-1 rounded-full border border-border-default bg-surface-card px-2.5 py-1.5 text-xs text-ink-secondary"
-        >
-          <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" /> 恢复预设
-        </button>
+        {onRequestResetDefaults && (
+          <button
+            type="button"
+            onClick={onRequestResetDefaults}
+            aria-label="恢复默认编队"
+            title="恢复默认编队"
+            className="inline-flex shrink-0 items-center gap-1 rounded-full border border-border-default bg-surface-card px-2.5 py-1.5 text-xs text-ink-secondary"
+          >
+            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" /> 恢复预设
+          </button>
+        )}
       </div>
 
       {activeAnalysis ? (
@@ -253,20 +242,30 @@ export function SquadMobileView({
 
           {/* 5-Slot Tactical Deck */}
           <div className="space-y-2.5">
-            <div className="flex items-center justify-between px-0.5">
+            <div className="flex flex-wrap items-center justify-between gap-1.5 px-0.5">
               <span className="font-serif-cn text-sm font-bold text-gold-bright">
                 五将阵位 ({activeAnalysis.members.length}/5)
               </span>
-              {activeAnalysis.members.length > 0 && (
+              <div className="flex items-center gap-1.5">
+                {activeAnalysis.members.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={onAutoEquip}
+                    className="inline-flex items-center gap-1 rounded-md border border-gold/55 bg-surface-active px-2.5 py-1 text-[11px] font-semibold text-gold-bright active:scale-95"
+                  >
+                    <Wand2 className="h-3 w-3" aria-hidden="true" />
+                    智能配装
+                  </button>
+                )}
                 <button
                   type="button"
-                  onClick={onAutoEquip}
-                  className="inline-flex items-center gap-1 rounded-md border border-gold/55 bg-surface-active px-2.5 py-1 text-[11px] font-semibold text-gold-bright active:scale-95"
+                  onClick={() => onSetRecruitOpen(true)}
+                  className="btn-cinnabar inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-bold active:scale-95"
                 >
-                  <Wand2 className="h-3 w-3" aria-hidden="true" />
-                  一键智能配装
+                  <UserPlus className="h-3 w-3" aria-hidden="true" />
+                  调换/征召
                 </button>
-              )}
+              </div>
             </div>
 
             {activeAnalysis.members.map((m, idx) => (
@@ -342,10 +341,6 @@ export function SquadMobileView({
           onAction={onCreateSquad}
         />
       )}
-
-      {isSimulatedFrame && portalContainer
-        ? createPortal(fabElement, portalContainer)
-        : fabElement}
 
       <BottomSheet
         open={recruitOpen}

@@ -75,28 +75,28 @@ const ROLE_COLUMNS: Array<{
   {
     key: "core",
     title: "必练核心",
-    sub: "优先给经验与神兵 · 进主战一队",
+    sub: "武95+ 绝世猛将 · 顶配双核绝顶军师",
     color: "#FFD700",
     tiers: ["S"],
   },
   {
     key: "main",
     title: "主力培养 & 军师专精",
-    sub: "常驻前线主力或坐镇中军挂军师",
+    sub: "武80–94 各档主力 · 专职核心/辅助军师",
     color: "#FF8547",
     tiers: ["A", "B_ADV"],
   },
   {
     key: "early",
     title: "前期过渡",
-    sub: "前中期打工 · Lv.28 后转二队守城",
+    sub: "武75–79 过渡将领 · 特技开荒工具人",
     color: "#7CE8A8",
     tiers: ["B"],
   },
   {
     key: "keeper",
     title: "后方看家",
-    sub: "建议留守后方城池内政搜索/运粮",
+    sub: "武<75 无核心技 · 后方内政搜索/运粮",
     color: "#9A8F7D",
     tiers: ["C"],
   },
@@ -126,6 +126,7 @@ export function CampaignsPage({
 }: CampaignsPageProps) {
   const [subView, setSubView] = useState<SubView>("squads");
   const [rosterLayout, setRosterLayout] = useState<"board" | "list">("board");
+  const [mobileRoleFilter, setMobileRoleFilter] = useState<string>("all");
   const [activeSquadIdByCampaign, setActiveSquadIdByCampaign] = useState<
     Record<string, string | null>
   >({});
@@ -173,15 +174,6 @@ export function CampaignsPage({
       .filter((g): g is General => g != null)
       .sort((a, b) => b.cultivation.valueScore - a.cultivation.valueScore);
   }, [activeCampaign, generalsById]);
-
-  const deployedGeneralIds = useMemo(() => {
-    const set = new Set<number>();
-    if (!activeCampaign) return set;
-    for (const sq of activeCampaign.squads) {
-      for (const m of sq.members) set.add(m.generalId);
-    }
-    return set;
-  }, [activeCampaign]);
 
   const activeCampaignSquadId = activeCampaign
     ? activeSquadIdByCampaign[activeCampaign.id] ??
@@ -266,12 +258,36 @@ export function CampaignsPage({
   );
 
   return (
-    <div className="flex h-full w-full flex-col overflow-hidden">
+    <div
+      className={
+        isMobile
+          ? "flex w-full flex-col pb-6"
+          : "flex h-full w-full flex-col overflow-hidden"
+      }
+    >
       {/* Top Multi-Monarch Save Switcher Strip */}
-      <div className="shrink-0 border-b border-border-subtle bg-[#1B1612]/95 px-3 py-2.5 sm:px-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      <div
+        className={`shrink-0 border-b border-border-subtle bg-[#1B1612]/95 ${
+          isMobile ? "px-3 py-2 space-y-2" : "px-4 py-2.5"
+        }`}
+      >
+        {/* Row 1: Save Slots + Utility Buttons */}
+        <div
+          className={
+            isMobile
+              ? "space-y-2"
+              : "flex flex-wrap items-center justify-between gap-2"
+          }
+        >
           {/* Scrollable Save Slots */}
-          <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+          <div
+            onWheel={(e) => {
+              if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+                e.currentTarget.scrollLeft += e.deltaY;
+              }
+            }}
+            className="thin-x-scroll flex min-w-0 flex-1 items-center gap-2 overflow-x-auto pb-1.5"
+          >
             {campaignState.campaigns.map((entry) => {
               const c = entry.campaign;
               const active = c.id === activeCampaign?.id;
@@ -303,14 +319,14 @@ export function CampaignsPage({
                   )}
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
-                      <span className="max-w-[135px] truncate font-serif-cn text-xs font-bold">
+                      <span className="max-w-[130px] truncate font-serif-cn text-xs font-bold">
                         {c.name}
                       </span>
-                      <span className="rounded bg-surface-base/90 px-1 py-[1px] font-mono text-[9.5px] text-gold">
+                      <span className="shrink-0 rounded bg-surface-base/90 px-1 py-[1px] font-mono text-[9.5px] text-gold">
                         {c.scenarioYear}
                       </span>
                     </div>
-                    <div className="text-[10px] text-ink-muted">
+                    <div className="whitespace-nowrap text-[10px] text-ink-muted">
                       麾下 {c.ownedGeneralIds.length}将 · {c.squads.length}编队
                     </div>
                   </div>
@@ -318,25 +334,37 @@ export function CampaignsPage({
               );
             })}
 
-            <button
-              type="button"
-              onClick={() => setNewModalOpen(true)}
-              className="btn-cinnabar touch-target inline-flex shrink-0 items-center gap-1 rounded-xl px-3 py-2 text-xs font-bold"
-            >
-              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>新建君主档</span>
-            </button>
+            {!isMobile && (
+              <button
+                type="button"
+                onClick={() => setNewModalOpen(true)}
+                className="btn-cinnabar touch-target inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-bold"
+              >
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>新建君主档</span>
+              </button>
+            )}
           </div>
 
-          {/* Right Utility Actions */}
+          {/* Action Row (never clips on 412px mobile!) */}
           <div className="flex shrink-0 items-center gap-1.5">
+            {isMobile && (
+              <button
+                type="button"
+                onClick={() => setNewModalOpen(true)}
+                className="btn-cinnabar inline-flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-bold"
+              >
+                <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>新建君主档</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setBackupModalOpen(true)}
-              className="touch-target inline-flex items-center gap-1.5 rounded-lg border border-border-default bg-surface-card px-2.5 py-1.5 text-xs font-medium text-gold-bright hover:border-gold"
+              className="inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-border-default bg-surface-card px-2.5 py-1.5 text-xs font-medium text-gold-bright hover:border-gold"
             >
-              <FileJson className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="hidden sm:inline">存档备份</span>
+              <FileJson className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>{isMobile ? "备份" : "存档备份"}</span>
             </button>
             {activeCampaign && (
               <button
@@ -344,7 +372,7 @@ export function CampaignsPage({
                 onClick={() => setConfirmDeleteId(activeCampaign.id)}
                 aria-label="删除当前存档"
                 title="删除当前君主存档"
-                className="touch-target inline-flex items-center justify-center rounded-lg border border-[#612525] bg-[#301616] px-2.5 py-1.5 text-xs text-cinnabar-bright hover:border-[#F87171]"
+                className="inline-flex items-center justify-center rounded-lg border border-[#612525] bg-[#301616] px-2.5 py-1.5 text-xs text-cinnabar-bright hover:border-[#F87171]"
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
@@ -354,44 +382,56 @@ export function CampaignsPage({
 
         {/* Active Campaign Sub-Navigation & Summary Bar */}
         {activeCampaign && (
-          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle/70 pt-2">
-            <div className="flex items-center gap-1.5">
+          <div
+            className={
+              isMobile
+                ? "space-y-2 border-t border-border-subtle/70 pt-2"
+                : "mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle/70 pt-2"
+            }
+          >
+            <div
+              className={
+                isMobile
+                  ? "grid grid-cols-3 gap-1.5"
+                  : "flex items-center gap-1.5"
+              }
+            >
               <button
                 type="button"
                 onClick={() => setSubView("squads")}
-                className={`touch-target inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold transition-colors ${
+                className={`inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-xs font-bold transition-colors ${
                   subView === "squads"
                     ? "border-gold bg-surface-active text-gold-bright"
                     : "border-border-subtle bg-surface-panel text-ink-secondary hover:text-ink-primary"
                 }`}
               >
-                <Shield className="h-3.5 w-3.5" aria-hidden="true" />
-                本势力编队 ({activeCampaign.squads.length})
+                <Shield className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>{isMobile ? `编队(${activeCampaign.squads.length})` : `本势力编队 (${activeCampaign.squads.length})`}</span>
               </button>
               <button
                 type="button"
                 onClick={() => setSubView("roster")}
-                className={`touch-target inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold transition-colors ${
+                className={`inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-xs font-bold transition-colors ${
                   subView === "roster"
                     ? "border-gold bg-surface-active text-gold-bright"
                     : "border-border-subtle bg-surface-panel text-ink-secondary hover:text-ink-primary"
                 }`}
               >
-                <Users className="h-3.5 w-3.5" aria-hidden="true" />
-                麾下武将·自动分岗 ({ownedGenerals.length})
+                <Users className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>{isMobile ? `分岗(${ownedGenerals.length})` : `麾下武将·自动分岗 (${ownedGenerals.length})`}</span>
               </button>
               {isMobile ? (
                 <button
                   type="button"
                   onClick={() => setSubView("templates")}
-                  className={`touch-target inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold transition-colors ${
+                  className={`inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-xs font-bold transition-colors ${
                     subView === "templates"
                       ? "border-gold bg-surface-active text-gold-bright"
                       : "border-border-subtle bg-surface-panel text-ink-secondary hover:text-ink-primary"
                   }`}
                 >
-                  <Layers className="h-3.5 w-3.5" aria-hidden="true" />
-                  模板编队
+                  <Layers className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>模板</span>
                 </button>
               ) : (
                 <button
@@ -405,19 +445,20 @@ export function CampaignsPage({
               )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 text-[11px] text-ink-secondary">
-              <span className="hidden items-center gap-1 lg:inline-flex">
-                <MapPin className="h-3 w-3 text-gold" aria-hidden="true" />
-                开局 {activeCampaign.cities.length} 城：
-                {activeCampaign.cities.slice(0, 4).join("、")}
-                {activeCampaign.cities.length > 4 ? "…" : ""}
+            <div className="flex items-center justify-between gap-2 text-[11px] text-ink-secondary">
+              <span className="inline-flex min-w-0 items-center gap-1 truncate">
+                <MapPin className="h-3 w-3 shrink-0 text-gold" aria-hidden="true" />
+                <span className="truncate">
+                  {activeCampaign.cities.length}城：{activeCampaign.cities.slice(0, 3).join("、")}
+                  {activeCampaign.cities.length > 3 ? "…" : ""}
+                </span>
               </span>
               <button
                 type="button"
                 onClick={() => setRecruitModalOpen(true)}
-                className="btn-cinnabar touch-target inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-bold"
+                className="btn-cinnabar inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-bold"
               >
-                <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
+                <UserPlus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 招募 / 俘虏新将
               </button>
             </div>
@@ -426,7 +467,7 @@ export function CampaignsPage({
       </div>
 
       {/* Main Sub-View Content */}
-      <div className="min-h-0 flex-1 overflow-hidden">
+      <div className={isMobile ? "w-full" : "min-h-0 flex-1 overflow-hidden"}>
         {!activeCampaign ? (
           <EmptyState
             title="尚未创建君主征程存档"
@@ -476,57 +517,128 @@ export function CampaignsPage({
           />
         ) : (
           /* Roster Auto-Grouped Cultivation Board */
-          <div className="h-full overflow-y-auto p-3.5 sm:p-5 space-y-4">
+          <div
+            className={
+              isMobile
+                ? "p-3 space-y-3"
+                : "h-full overflow-y-auto p-5 space-y-4"
+            }
+          >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 className="font-serif-cn text-base font-bold text-gold-bright">
-                  「{activeCampaign.monarchName}」麾下名将自动分岗看板（共 {ownedGenerals.length} 位）
+              <div className="min-w-0">
+                <h2 className="font-serif-cn text-sm font-bold text-gold-bright">
+                  「{activeCampaign.monarchName}」麾下名将分岗（{ownedGenerals.length} 位）
                 </h2>
-                <p className="text-[11px] text-ink-muted">
-                  按培养价值自动分流，点击武将可查六维雷达与习技长卷，一键 PK 对比决定先练谁
-                </p>
+                {!isMobile && (
+                  <p className="text-[11px] text-ink-muted">
+                    按培养价值自动分流，点击武将可查六维雷达与习技长卷，一键 PK 对比决定先练谁
+                  </p>
+                )}
               </div>
-              <div className="flex items-center gap-2">
-                <div className="inline-flex rounded-lg border border-border-default bg-surface-base p-0.5">
-                  <button
-                    type="button"
-                    onClick={() => setRosterLayout("board")}
-                    className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold ${
-                      rosterLayout === "board"
-                        ? "bg-surface-active text-gold-bright"
-                        : "text-ink-muted hover:text-ink-primary"
-                    }`}
-                  >
-                    <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
-                    分岗看板
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setRosterLayout("list")}
-                    className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold ${
-                      rosterLayout === "list"
-                        ? "bg-surface-active text-gold-bright"
-                        : "text-ink-muted hover:text-ink-primary"
-                    }`}
-                  >
-                    <List className="h-3.5 w-3.5" aria-hidden="true" />
-                    紧凑名单
-                  </button>
-                </div>
+              <div className="flex items-center gap-1.5">
+                {!isMobile && (
+                  <div className="inline-flex rounded-lg border border-border-default bg-surface-base p-0.5">
+                    <button
+                      type="button"
+                      onClick={() => setRosterLayout("board")}
+                      className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold ${
+                        rosterLayout === "board"
+                          ? "bg-surface-active text-gold-bright"
+                          : "text-ink-muted hover:text-ink-primary"
+                      }`}
+                    >
+                      <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
+                      分岗看板
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setRosterLayout("list")}
+                      className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold ${
+                        rosterLayout === "list"
+                          ? "bg-surface-active text-gold-bright"
+                          : "text-ink-muted hover:text-ink-primary"
+                      }`}
+                    >
+                      <List className="h-3.5 w-3.5" aria-hidden="true" />
+                      紧凑名单
+                    </button>
+                  </div>
+                )}
                 <button
                   type="button"
                   onClick={() => setConfirmResetRoster(true)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-border-default bg-surface-card px-2.5 py-1.5 text-xs text-ink-secondary hover:border-gold hover:text-gold-bright"
+                  className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-border-default bg-surface-card px-2.5 py-1.5 text-[11px] text-ink-secondary hover:border-gold hover:text-gold-bright"
                 >
-                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                  <RotateCcw className="h-3 w-3" aria-hidden="true" />
                   还原初始将
                 </button>
               </div>
             </div>
 
-            {rosterLayout === "board" ? (
-              <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-2 xl:grid-cols-4">
+            {/* Mobile Horizontal Role Filter Pills */}
+            {isMobile && (
+              <div
+                onWheel={(e) => {
+                  if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+                    e.currentTarget.scrollLeft += e.deltaY;
+                  }
+                }}
+                className="thin-x-scroll flex items-center gap-1.5 overflow-x-auto pb-1.5"
+              >
+                <button
+                  type="button"
+                  onClick={() => setMobileRoleFilter("all")}
+                  className={`shrink-0 whitespace-nowrap rounded-full border px-3 py-1 text-[11px] font-bold ${
+                    mobileRoleFilter === "all"
+                      ? "border-gold bg-surface-active text-gold-bright"
+                      : "border-border-subtle bg-surface-panel text-ink-secondary"
+                  }`}
+                >
+                  全部 ({ownedGenerals.length})
+                </button>
                 {ROLE_COLUMNS.map((col) => {
+                  const cnt = ownedGenerals.filter((g) =>
+                    col.tiers.includes(g.cultivation.tier)
+                  ).length;
+                  const active = mobileRoleFilter === col.key;
+                  return (
+                    <button
+                      key={col.key}
+                      type="button"
+                      onClick={() => setMobileRoleFilter(col.key)}
+                      style={
+                        active
+                          ? {
+                              borderColor: col.color,
+                              color: col.color,
+                              backgroundColor: `${col.color}22`,
+                            }
+                          : undefined
+                      }
+                      className={`shrink-0 whitespace-nowrap rounded-full border px-3 py-1 text-[11px] font-bold ${
+                        active
+                          ? ""
+                          : "border-border-subtle bg-surface-panel text-ink-secondary"
+                      }`}
+                    >
+                      {col.key === "main" ? "主力·军师" : col.title} ({cnt})
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {isMobile || rosterLayout === "board" ? (
+              <div
+                className={
+                  isMobile
+                    ? "grid grid-cols-1 gap-3"
+                    : "grid grid-cols-2 gap-3.5 xl:grid-cols-4"
+                }
+              >
+                {ROLE_COLUMNS.filter(
+                  (col) => !isMobile || mobileRoleFilter === "all" || mobileRoleFilter === col.key
+                ).map((col) => {
                   const list = ownedGenerals.filter((g) =>
                     col.tiers.includes(g.cultivation.tier)
                   );
@@ -562,7 +674,6 @@ export function CampaignsPage({
                           </div>
                         ) : (
                           list.map((g) => {
-                            const deployed = deployedGeneralIds.has(g.id);
                             const isMonarch = g.id === activeCampaign.monarchGeneralId;
                             return (
                               <div
@@ -592,13 +703,8 @@ export function CampaignsPage({
                                             aria-label="君主"
                                           />
                                         )}
-                                        {deployed && (
-                                          <span className="rounded bg-jade/20 px-1 text-[9.5px] font-bold text-jade-bright">
-                                            出战中
-                                          </span>
-                                        )}
                                       </div>
-                                      <div className="mt-0.5 flex flex-wrap gap-2 font-mono text-[10.5px]">
+                                      <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-[10.5px]">
                                         <span className="text-cinnabar-bright">
                                           武{g.baseForce}
                                         </span>
@@ -610,6 +716,18 @@ export function CampaignsPage({
                                           style={{ color: g.cultivation.tierColor }}
                                         >
                                           {g.cultivation.valueScore}分
+                                        </span>
+                                      </div>
+                                      <div className="mt-1">
+                                        <span
+                                          className="inline-block rounded px-1.5 py-[1px] text-[9.5px] font-semibold"
+                                          style={{
+                                            color: g.cultivation.tierColor,
+                                            backgroundColor: `${g.cultivation.tierColor}18`,
+                                            border: `1px solid ${g.cultivation.tierColor}40`,
+                                          }}
+                                        >
+                                          {g.cultivation.bracketLabel}
                                         </span>
                                       </div>
                                     </div>
@@ -695,24 +813,24 @@ export function CampaignsPage({
                               <span className="font-serif-cn text-sm font-bold text-ink-primary">
                                 {g.name}
                               </span>
-                              {deployedGeneralIds.has(g.id) && (
-                                <span className="rounded bg-jade/20 px-1.5 py-0.5 text-[10px] font-bold text-jade-bright">
-                                  出战
-                                </span>
-                              )}
                             </button>
                           </td>
                           <td className="px-2 py-2 whitespace-nowrap">
-                            <span
-                              className="rounded px-2 py-0.5 text-[11px] font-bold"
-                              style={{
-                                color: g.cultivation.tierColor,
-                                backgroundColor: `${g.cultivation.tierColor}20`,
-                                border: `1px solid ${g.cultivation.tierColor}55`,
-                              }}
-                            >
-                              {g.cultivation.tierLabel} {g.cultivation.valueScore}
-                            </span>
+                            <div className="flex items-center gap-1.5">
+                              <span
+                                className="rounded px-2 py-0.5 text-[11px] font-bold"
+                                style={{
+                                  color: g.cultivation.tierColor,
+                                  backgroundColor: `${g.cultivation.tierColor}20`,
+                                  border: `1px solid ${g.cultivation.tierColor}55`,
+                                }}
+                              >
+                                {g.cultivation.tierLabel} {g.cultivation.valueScore}
+                              </span>
+                              <span className="text-[10.5px] text-ink-secondary">
+                                {g.cultivation.bracketLabel}
+                              </span>
+                            </div>
                           </td>
                           <td className="px-2 py-2 text-right font-mono whitespace-nowrap">
                             <span className="text-cinnabar-bright">{g.baseForce}</span>
@@ -758,6 +876,7 @@ export function CampaignsPage({
         open={newModalOpen}
         scenarios={scenarios}
         generalsById={generalsById}
+        isMobile={isMobile}
         contained={isSimulatedFrame}
         onClose={() => setNewModalOpen(false)}
         onCreate={onCreateCampaign}
@@ -769,6 +888,7 @@ export function CampaignsPage({
           campaignName={activeCampaign.name}
           allGenerals={allGenerals}
           ownedIds={ownedIdSet}
+          isMobile={isMobile}
           contained={isSimulatedFrame}
           onClose={() => setRecruitModalOpen(false)}
           onAddGenerals={handleAddGeneralsToRoster}
@@ -777,6 +897,7 @@ export function CampaignsPage({
 
       <BackupModal
         open={backupModalOpen}
+        isMobile={isMobile}
         contained={isSimulatedFrame}
         onClose={() => setBackupModalOpen(false)}
         onExportJson={onExportBackup}
@@ -801,6 +922,7 @@ export function CampaignsPage({
         leftGeneral={compareLeft}
         rightGeneral={compareRight}
         allGenerals={allGenerals}
+        isMobile={isMobile}
         contained={isSimulatedFrame}
         onChangeLeft={setCompareLeft}
         onChangeRight={setCompareRight}

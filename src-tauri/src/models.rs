@@ -30,6 +30,8 @@ pub struct CultivationProfile {
     pub tier: String,
     /// "必练核心" | "主力培养" | "军师专精" | "前期过渡" | "后方看家"
     pub tier_label: String,
+    /// Explicit bracket tag e.g. "武95+ 绝世猛将" / "武90-94 一流虎将" / "绝顶军师"
+    pub bracket_label: String,
     pub tier_color: String,
     pub role_advice: String,
     pub has_ultimate_general_skill: bool,

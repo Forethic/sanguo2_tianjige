@@ -14,6 +14,7 @@ interface CampaignRecruitModalProps {
   campaignName: string;
   allGenerals: General[];
   ownedIds: Set<number>;
+  isMobile?: boolean;
   contained?: boolean;
   onClose: () => void;
   onAddGenerals: (generalIds: number[]) => void;
@@ -24,6 +25,7 @@ export function CampaignRecruitModal({
   campaignName,
   allGenerals,
   ownedIds,
+  isMobile = false,
   contained = false,
   onClose,
   onAddGenerals,
@@ -96,12 +98,16 @@ export function CampaignRecruitModal({
       aria-modal="true"
       aria-label="招募或俘虏武将入麾下"
       onClick={onClose}
-      className={`${contained && portalTarget ? "absolute" : "fixed"} inset-0 z-[58] flex items-center justify-center bg-black/78 p-3 sm:p-5 backdrop-blur-sm animate-fade-in`}
+      className={`${contained && portalTarget ? "absolute" : "fixed"} inset-0 z-[58] flex ${
+        isMobile ? "items-end p-2" : "items-center justify-center p-5"
+      } bg-black/78 backdrop-blur-sm animate-fade-in`}
     >
       <div
         ref={boxRef}
         onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-gold/65 bg-[#1D1712] shadow-2xl animate-pop"
+        className={`flex w-full flex-col overflow-hidden rounded-2xl border border-gold/65 bg-[#1D1712] shadow-2xl animate-pop ${
+          isMobile ? "max-h-[92%]" : "max-h-[90vh] max-w-3xl"
+        }`}
       >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-border-subtle bg-[#17120E] px-4 py-3">
@@ -195,8 +201,8 @@ export function CampaignRecruitModal({
         </div>
 
         {/* Candidate List */}
-        <div className="min-h-0 flex-1 overflow-y-auto p-3.5">
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3">
+          <div className={`grid gap-2 ${isMobile ? "grid-cols-1" : "grid-cols-2"}`}>
             {candidates.map((g) => {
               const owned = ownedIds.has(g.id);
               const selected = picked.has(g.id);
@@ -264,15 +270,15 @@ export function CampaignRecruitModal({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between gap-3 border-t border-border-subtle bg-[#17120E] px-4 py-3">
-          <div className="text-xs text-ink-secondary">
-            已勾选 <strong className="font-mono text-[#FFD700]">{picked.size}</strong> 位待招武将（支持多选批量入麾下）
+        <div className="flex shrink-0 items-center justify-between gap-2 border-t border-border-subtle bg-[#17120E] px-3.5 py-2.5">
+          <div className="text-xs text-ink-secondary whitespace-nowrap">
+            已选 <strong className="font-mono text-[#FFD700]">{picked.size}</strong> 人
           </div>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={onClose}
-              className="touch-target rounded-lg border border-border-default bg-surface-card px-4 py-2 text-xs font-semibold text-ink-secondary hover:border-gold"
+              className="touch-target whitespace-nowrap rounded-lg border border-border-default bg-surface-card px-3.5 py-2 text-xs font-semibold text-ink-secondary hover:border-gold"
             >
               取消
             </button>
@@ -280,9 +286,9 @@ export function CampaignRecruitModal({
               type="button"
               disabled={picked.size === 0}
               onClick={handleConfirm}
-              className="btn-cinnabar touch-target inline-flex items-center gap-1.5 rounded-lg px-5 py-2 text-xs font-bold disabled:opacity-45"
+              className="btn-cinnabar touch-target inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-4 py-2 text-xs font-bold disabled:opacity-45"
             >
-              <UserPlus className="h-4 w-4" aria-hidden="true" />
+              <UserPlus className="h-4 w-4 shrink-0" aria-hidden="true" />
               确认招募 ({picked.size})
             </button>
           </div>

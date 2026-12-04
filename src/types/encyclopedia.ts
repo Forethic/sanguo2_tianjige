@@ -18,6 +18,7 @@ export interface CultivationProfile {
   valueScore: number;
   tier: CultivationTierCode | string;
   tierLabel: string;
+  bracketLabel: string;
   tierColor: string;
   roleAdvice: string;
   hasUltimateGeneralSkill: boolean;

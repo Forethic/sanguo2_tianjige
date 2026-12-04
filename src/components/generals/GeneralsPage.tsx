@@ -227,6 +227,7 @@ export function GeneralsPage({
           leftGeneral={compareLeft}
           rightGeneral={compareRight}
           allGenerals={allGenerals}
+          isMobile
           contained={isSimulatedFrame}
           onChangeLeft={setCompareLeft}
           onChangeRight={setCompareRight}

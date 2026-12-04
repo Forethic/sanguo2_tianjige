@@ -9,7 +9,7 @@ on:
       tag:
         description: "Release tag name (used only on manual dispatch)"
         required: false
-        default: "v1.5"
+        default: "v1.5.1"
 
 permissions:
   contents: write

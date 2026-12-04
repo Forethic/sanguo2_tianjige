@@ -661,11 +661,53 @@ mod tests {
         assert_eq!(liushan.cultivation.tier_label, "后方看家");
         assert!(liushan.cultivation.role_advice.contains("后方"));
 
-        for name in ["诸葛亮", "关羽", "吕布", "张角"] {
+        // Force 95+ -> S (武95+ 绝世猛将)
+        for name in ["吕布", "关羽", "张飞", "赵云", "典韦", "许褚", "太史慈"] {
+            let g = repo.get_general_by_name(name).unwrap();
+            assert_eq!(g.cultivation.tier, "S", "{} (武95+) must be S", name);
+            assert_eq!(g.cultivation.bracket_label, "武95+ 绝世猛将");
+        }
+
+        // Force 90-94 -> A (武90-94 一流虎将)
+        for name in ["徐晃", "夏侯渊", "魏延", "华雄", "沙摩诃"] {
+            let g = repo.get_general_by_name(name).unwrap();
+            assert_eq!(g.cultivation.tier, "A", "{} (武90-94) must be A", name);
+            assert_eq!(g.cultivation.bracket_label, "武90-94 一流虎将");
+        }
+
+        // Force 85-89 -> A (武85-89 精锐猛将)
+        let guanhai = repo.get_general_by_name("管亥").unwrap();
+        assert_eq!(guanhai.cultivation.tier, "A");
+        assert_eq!(guanhai.cultivation.bracket_label, "武85-89 精锐猛将");
+
+        // Force 80-84 -> A (武80-84 准主力将)
+        for name in ["周泰", "王双", "张宝", "张梁"] {
+            let g = repo.get_general_by_name(name).unwrap();
+            assert_eq!(g.cultivation.tier, "A", "{} (武80-84) must be A", name);
+            assert_eq!(g.cultivation.bracket_label, "武80-84 准主力将");
+        }
+
+        // Force 75-79 -> B (武75-79 过渡将领)
+        let liaohua = repo.get_general_by_name("廖化").unwrap();
+        assert_eq!(liaohua.cultivation.tier, "B");
+        assert_eq!(liaohua.cultivation.bracket_label, "武75-79 过渡将领");
+
+        // Top advisors with T0 advisor skill + T0 final general skill -> S
+        for name in ["诸葛亮", "司马懿", "周瑜", "郭嘉", "荀彧", "张角", "曹操", "姜维"] {
             let g = repo.get_general_by_name(name).unwrap();
             assert_eq!(
                 g.cultivation.tier, "S",
                 "{} must be 必练核心 (S), got {} ({})",
+                name, g.cultivation.tier, g.cultivation.value_score
+            );
+        }
+
+        // Advisors without T0 advisor skills (鲁肃/张昭/荀攸) or without T0 final skill (华佗) -> B_ADV (军师专精)
+        for name in ["鲁肃", "张昭", "荀攸", "华佗"] {
+            let g = repo.get_general_by_name(name).unwrap();
+            assert_eq!(
+                g.cultivation.tier, "B_ADV",
+                "{} must be 军师专精 (B_ADV), got {} ({})",
                 name, g.cultivation.tier, g.cultivation.value_score
             );
         }

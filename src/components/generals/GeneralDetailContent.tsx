@@ -73,7 +73,7 @@ export function GeneralDetailContent({
                   border: `1px solid ${general.cultivation.tierColor}66`,
                 }}
               >
-                {general.cultivation.tierLabel} · {general.cultivation.valueScore}
+                {general.cultivation.tierLabel} · {general.cultivation.bracketLabel}
               </span>
             </div>
 
@@ -122,7 +122,7 @@ export function GeneralDetailContent({
               className="font-serif-cn text-[13px] font-bold"
               style={{ color: general.cultivation.tierColor }}
             >
-              培养建议：{general.cultivation.tierLabel}（培养价值 {general.cultivation.valueScore} / 100）
+              培养定档：{general.cultivation.tierLabel} · {general.cultivation.bracketLabel}（{general.cultivation.valueScore} 分）
             </span>
             <span className="font-mono text-[10.5px] text-ink-muted">
               技能 {general.cultivation.skillValueScore}/40 · 成长 {general.cultivation.growthValueScore}/25 · 面板 {general.cultivation.statValueScore}/25 · 功能 {general.cultivation.utilityValueScore}/10

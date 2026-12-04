@@ -254,6 +254,26 @@
   scrollbar-width: none;
 }
 
+.thin-x-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #6e5735 #1b1612;
+  -webkit-overflow-scrolling: touch;
+}
+.thin-x-scroll::-webkit-scrollbar {
+  height: 5px;
+}
+.thin-x-scroll::-webkit-scrollbar-track {
+  background: #1b1612;
+  border-radius: 3px;
+}
+.thin-x-scroll::-webkit-scrollbar-thumb {
+  background: #6e5735;
+  border-radius: 3px;
+}
+.thin-x-scroll::-webkit-scrollbar-thumb:hover {
+  background: #c8a355;
+}
+
 input[type="range"] {
   accent-color: #c8a355;
   height: 4px;

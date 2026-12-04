@@ -165,7 +165,7 @@ export function GeneralMobileFeed({
                       border: `1px solid ${g.cultivation.tierColor}55`,
                     }}
                   >
-                    {g.cultivation.tierLabel} {g.cultivation.valueScore}
+                    {g.cultivation.bracketLabel} · {g.cultivation.valueScore}
                   </span>
                   <PotentialPill
                     tier={g.rating.grade}

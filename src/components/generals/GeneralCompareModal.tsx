@@ -13,6 +13,7 @@ interface GeneralCompareModalProps {
   leftGeneral: General | null;
   rightGeneral: General | null;
   allGenerals: General[];
+  isMobile?: boolean;
   contained?: boolean;
   onChangeLeft: (g: General) => void;
   onChangeRight: (g: General) => void;
@@ -78,7 +79,7 @@ function PickerDropdown({
                     border: `1px solid ${current.cultivation.tierColor}55`,
                   }}
                 >
-                  {current.cultivation.tierLabel} · {current.cultivation.valueScore}分
+                  {current.cultivation.bracketLabel} · {current.cultivation.valueScore}分
                 </span>
               </div>
             </div>
@@ -142,6 +143,7 @@ export function GeneralCompareModal({
   leftGeneral,
   rightGeneral,
   allGenerals,
+  isMobile = false,
   contained = false,
   onChangeLeft,
   onChangeRight,
@@ -190,12 +192,16 @@ export function GeneralCompareModal({
       aria-modal="true"
       aria-label="双将培养价值对比"
       onClick={onClose}
-      className={`${contained && portalTarget ? "absolute" : "fixed"} inset-0 z-[58] flex items-center justify-center bg-black/78 p-3 sm:p-5 backdrop-blur-sm animate-fade-in`}
+      className={`${contained && portalTarget ? "absolute" : "fixed"} inset-0 z-[58] flex ${
+        isMobile ? "items-end p-2" : "items-center justify-center p-5"
+      } bg-black/78 backdrop-blur-sm animate-fade-in`}
     >
       <div
         ref={boxRef}
         onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-gold/65 bg-[#1D1712] shadow-2xl animate-pop"
+        className={`flex w-full flex-col overflow-hidden rounded-2xl border border-gold/65 bg-[#1D1712] shadow-2xl animate-pop ${
+          isMobile ? "max-h-[92%]" : "max-h-[90vh] max-w-3xl"
+        }`}
       >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-border-subtle bg-[#17120E] px-4 py-3">
@@ -219,7 +225,11 @@ export function GeneralCompareModal({
         {/* Scrollable Body */}
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
           {/* Pickers */}
-          <div className="flex flex-col items-stretch gap-2.5 sm:flex-row sm:items-center">
+          <div
+            className={`flex items-stretch gap-2 ${
+              isMobile ? "flex-col" : "flex-row items-center"
+            }`}
+          >
             <PickerDropdown
               label="左侧武将"
               current={leftGeneral}
@@ -263,7 +273,7 @@ export function GeneralCompareModal({
                 )}
               </div>
             </div>
-            <div className="grid grid-cols-1 gap-2 text-[11px] sm:grid-cols-2">
+            <div className={`grid gap-2 text-[11px] ${isMobile ? "grid-cols-1" : "grid-cols-2"}`}>
               <div className="rounded-lg border border-gold/30 bg-surface-base/80 p-2.5">
                 <span className="font-bold text-gold-bright">{leftGeneral.name}：</span>
                 <span className="text-ink-secondary">{leftGeneral.cultivation.roleAdvice}</span>
@@ -282,8 +292,13 @@ export function GeneralCompareModal({
               const aWin = row.a > row.b;
               const bWin = row.b > row.a;
               return (
-                <div key={row.label} className="grid grid-cols-[1fr_92px_1fr] items-center gap-2 text-xs">
-                  <div className="flex items-center justify-end gap-2">
+                <div
+                  key={row.label}
+                  className={`grid items-center gap-1.5 text-xs ${
+                    isMobile ? "grid-cols-[1fr_76px_1fr]" : "grid-cols-[1fr_92px_1fr]"
+                  }`}
+                >
+                  <div className="flex items-center justify-end gap-1.5">
                     <span
                       className={`font-mono font-bold ${
                         aWin ? "text-[#FFD700]" : "text-ink-secondary"
@@ -292,16 +307,26 @@ export function GeneralCompareModal({
                       {row.prefix ?? ""}
                       {row.a}
                     </span>
-                    <div className="h-2 w-24 overflow-hidden rounded-full bg-surface-base sm:w-32">
+                    <div
+                      className={`h-2 overflow-hidden rounded-full bg-surface-base ${
+                        isMobile ? "w-14" : "w-32"
+                      }`}
+                    >
                       <div
                         className="ml-auto h-full rounded-full bg-gradient-to-l from-[#E0B956] to-[#B5382B]"
                         style={{ width: `${Math.min(100, (row.a / row.max) * 100)}%` }}
                       />
                     </div>
                   </div>
-                  <div className="text-center text-[11px] text-ink-muted">{row.label}</div>
-                  <div className="flex items-center gap-2">
-                    <div className="h-2 w-24 overflow-hidden rounded-full bg-surface-base sm:w-32">
+                  <div className="text-center text-[10.5px] text-ink-muted whitespace-nowrap">
+                    {row.label}
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <div
+                      className={`h-2 overflow-hidden rounded-full bg-surface-base ${
+                        isMobile ? "w-14" : "w-32"
+                      }`}
+                    >
                       <div
                         className="h-full rounded-full bg-gradient-to-r from-[#3576AD] to-[#7CE8A8]"
                         style={{ width: `${Math.min(100, (row.b / row.max) * 100)}%` }}
@@ -323,13 +348,11 @@ export function GeneralCompareModal({
 
           {/* Aligned Lv.1 -> Lv.40+ Skill Milestone Timeline */}
           <div className="card-surface rounded-xl p-3.5 space-y-3">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-1">
               <span className="font-serif-cn text-sm font-bold text-gold-bright">
-                成长阶段习技时间轴对照（终极技金框高亮）
+                成长阶段习技时间轴对照
               </span>
-              <span className="text-[10.5px] text-ink-muted">
-                一眼看清谁在中期断档、谁在后期封神
-              </span>
+              <span className="text-[10px] text-ink-muted">终极技金框高亮</span>
             </div>
 
             <div className="space-y-2.5">
@@ -339,7 +362,7 @@ export function GeneralCompareModal({
                   className="rounded-lg border border-border-subtle bg-surface-base/75 p-2.5 space-y-2"
                 >
                   <div className="text-[11px] font-semibold text-gold">{bucket.label}</div>
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <div className={`grid gap-2 ${isMobile ? "grid-cols-1" : "grid-cols-2"}`}>
                     {[
                       { name: leftGeneral.name, list: bucket.left, tone: "text-gold-bright" },
                       { name: right.name, list: bucket.right, tone: "text-military-bright" },
